@@ -30,6 +30,11 @@
  */
 
 @theme inline {
+  --font-display: "Zilla Slab", Georgia, serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -73,26 +78,28 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
+  --radius: 0.5rem;
+  --background: oklch(0.16 0.02 50);
+  --foreground: oklch(0.94 0.03 80);
+  --card: oklch(0.2 0.025 50);
+  --card-foreground: oklch(0.94 0.03 80);
+  --popover: oklch(0.2 0.025 50);
+  --popover-foreground: oklch(0.94 0.03 80);
+  --primary: oklch(0.8 0.14 75);
+  --primary-foreground: oklch(0.18 0.03 50);
+  --secondary: oklch(0.28 0.03 50);
+  --secondary-foreground: oklch(0.94 0.03 80);
+  --muted: oklch(0.3 0.03 50);
+  --muted-foreground: oklch(0.74 0.04 70);
+  --accent: oklch(0.45 0.07 160);
+  --accent-foreground: oklch(0.96 0.02 80);
+  --destructive: oklch(0.68 0.19 28);
+  --destructive-foreground: oklch(0.98 0.01 80);
+  --border: oklch(0.94 0.03 80 / 16%);
+  --input: oklch(0.94 0.03 80 / 20%);
+  --ring: oklch(0.8 0.14 75);
+  --paper: oklch(0.97 0.012 90);
+  --paper-ink: oklch(0.22 0.01 60);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -152,5 +159,90 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+  }
+}
+
+@utility bg-vignette {
+  background: radial-gradient(ellipse at 50% 55%, transparent 45%, oklch(0.08 0.02 50 / 75%) 100%);
+}
+
+@utility hud-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background-color: oklch(0.17 0.025 50 / 82%);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 18px 50px oklch(0.05 0.02 50 / 60%);
+}
+
+@utility hud-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-muted-foreground);
+}
+
+@utility hud-button {
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+  padding: 0.65rem 1.25rem;
+  font-weight: 600;
+  transition: filter 150ms;
+  &:hover {
+    filter: brightness(1.1);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-foreground);
+    outline-offset: 2px;
+  }
+}
+
+@utility hud-button-ghost {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: oklch(0.17 0.025 50 / 82%);
+  color: var(--color-foreground);
+  padding: 0.65rem 1.25rem;
+  font-weight: 600;
+  &:hover {
+    background-color: var(--color-secondary);
+  }
+}
+
+@utility receipt-paper {
+  background-color: var(--color-paper);
+  color: var(--color-paper-ink);
+  box-shadow: 0 24px 60px oklch(0.05 0.02 50 / 70%);
+  --tooth: 10px;
+  mask-image:
+    linear-gradient(#000 0 0),
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg);
+  mask-size:
+    100% calc(100% - var(--tooth)),
+    calc(2 * var(--tooth)) var(--tooth);
+  mask-position:
+    top,
+    bottom left;
+  mask-repeat: no-repeat, repeat-x;
+  padding-bottom: 2.25rem;
+}
+
+@utility receipt-rule {
+  margin: 0.9rem 0;
+  border: 0;
+  border-top: 1px dashed currentColor;
+  opacity: 0.6;
+}
+
+@media print {
+  html,
+  body {
+    background: white;
+  }
+  main {
+    position: static !important;
+    overflow: visible !important;
+    background: white !important;
   }
 }

@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Game architecture
+- Game rules (dictionary, answer matching, rarity-to-drink, totals) live in `src/game/sim/` as plain TypeScript with no React or three.js imports; tests in `src/test/`. Why: rules stay testable without a browser.
+- `src/game/scene/` only draws state passed in as props; one `useFrame` in `World` advances bartender, drink slide and camera sway. Why: a single stepper keeps animation order predictable.
+- All 3D is procedural box/cylinder/sphere geometry with `flatShading`; no model files. Why: the user asked for it.
+- The game route is `ssr: false`. Why: WebGL cannot render on the server.
