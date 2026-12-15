@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Game } from "@/game/Game";
+import { BarGame } from "@/components/bar/BarGame";
 
 const title = "Lähiöbaarin tietovisa – Pub Viimeinen Pisara";
 const description =
-  "Seitsemän kysymystä lähiöbaarin tiskillä. Mitä harvinaisempi vastaus, sitä vahvempaa baarimikko kaataa.";
+  "Astu lähiöbaariin, jossa baarimikko vaihtuu joka päivä. Seitsemän kysymystä: mitä harvinaisempi vastaus, sitä vahvempi juoma.";
 
 // WebGL cannot render on the server, so this route is client-only.
 export const Route = createFileRoute("/")({
@@ -18,5 +18,5 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Game,
+  component: BarGame,
 });

@@ -30,7 +30,10 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Game architecture
-- Game rules (dictionary, answer matching, rarity-to-drink, totals) live in `src/game/sim/` as plain TypeScript with no React or three.js imports; tests in `src/test/`. Why: rules stay testable without a browser.
-- `src/game/scene/` only draws state passed in as props; one `useFrame` in `World` advances bartender, drink slide and camera sway. Why: a single stepper keeps animation order predictable.
+- Pure rules live in `src/lib/barRules.ts` (drinks, totals, share text) and `src/lib/answerEvaluator.ts` (answer scoring); content in `src/data/questions.ts` and `src/data/bartenders.ts`. None import React, three.js or audio; tests in `src/test/`. Why: rules stay testable without a browser.
+- `barRules.judge` reaches scoring only through the async `AnswerEvaluator` type. Why: the dictionary can be swapped for a server-side AI judge without touching the game.
+- `src/components/bar/` holds the UI and the scene; scene files only draw props, and one `useFrame` in `PubScene`'s `World` advances entrance walk, bartender, drink slide, effects and camera. Why: a single stepper keeps animation order predictable.
 - All 3D is procedural box/cylinder/sphere geometry with `flatShading`; no model files. Why: the user asked for it.
+- Sound goes through the `audio` singleton in `src/lib/audioManager.ts`; optional clips play only when listed in `public/sounds/manifest.json` (`pub_music.mp3`, `enter_bar.mp3`, `<weekday 0-6>_<drink kind>.mp3`). Why: requesting a missing file logs a console error.
+- Dev only: `window.__bar.audio.peak()` returns the master output level. Why: sound can be measured where it cannot be heard.
 - The game route is `ssr: false`. Why: WebGL cannot render on the server.

@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES } from "@/game/sim/data";
-import { drinkForRarity, matchAnswer, promille, judge } from "@/game/sim/rules";
+import { BARTENDERS, bartenderForDay } from "@/data/bartenders";
+import { CATEGORIES } from "@/data/questions";
+import { evaluateAnswer, matchAnswer } from "@/lib/answerEvaluator";
+import {
+  ROUNDS,
+  drinkForRarity,
+  isStrong,
+  judge,
+  promille,
+  pureAlcoholCl,
+  shareText,
+  shuffledCategories,
+} from "@/lib/barRules";
 
 const category = (id: string) => {
   const found = CATEGORIES.find((c) => c.id === id);
@@ -35,11 +46,27 @@ describe("drink for rarity", () => {
     expect(drinkForRarity(73)).toMatchObject({ name: "Pirtu", abv: 73 });
     expect(drinkForRarity(80)).toMatchObject({ name: "Pirtu", abv: 80 });
   });
+
+  it("treats drinks of 32 % and stronger as strong", () => {
+    expect(isStrong(drinkForRarity(40))).toBe(false); // Minttuviina 21 %
+    expect(isStrong(drinkForRarity(45))).toBe(true); // Salmari 32 %
+    expect(isStrong(drinkForRarity(80))).toBe(true);
+  });
 });
 
-describe("answer matching", () => {
-  it("has seven categories with rarities between 0 and 80", () => {
-    expect(CATEGORIES).toHaveLength(7);
+describe("questions and answer matching", () => {
+  it("has the starter categories, enough for seven rounds, with rarities between 0 and 80", () => {
+    const prompts = CATEGORIES.map((c) => c.prompt);
+    for (const prompt of [
+      "Nimeä suomalainen kunta",
+      "Asia, joka löytyy kesämökiltä",
+      "Suomalainen bändi tai artisti",
+      "Suomalainen ruoka tai herkku",
+    ]) {
+      expect(prompts).toContain(prompt);
+    }
+    expect(CATEGORIES.length).toBeGreaterThanOrEqual(ROUNDS);
+    expect(new Set(shuffledCategories(() => 0.5).map((c) => c.id)).size).toBe(7);
     for (const c of CATEGORIES) {
       for (const [rarity] of c.answers) {
         expect(rarity).toBeGreaterThanOrEqual(0);
@@ -61,13 +88,65 @@ describe("answer matching", () => {
   it("accepts a surname for people", () => {
     expect(matchAnswer(category("urheilija"), "selänne")?.name).toBe("Teemu Selänne");
   });
+
+  it("scores through the evaluator the game calls", async () => {
+    expect(await evaluateAnswer(category("kunta"), "sotunga")).toEqual({
+      matched: "Sottunga",
+      rarity: 80,
+    });
+    expect(await evaluateAnswer(category("kunta"), "Tukholma")).toEqual({
+      matched: null,
+      rarity: null,
+    });
+  });
 });
 
-describe("total alcohol", () => {
-  it("adds up the strength of every drink served", () => {
+describe("bartender of the day", () => {
+  it("rotates the seven characters by weekday, Sunday first", () => {
+    expect(BARTENDERS).toHaveLength(7);
+    expect([0, 1, 2, 3, 4, 5, 6].map((day) => bartenderForDay(day).name)).toEqual([
+      "Kaurismäkeläinen ohjaaja",
+      "90-luvun rallikuski",
+      "Kallion runopoika",
+      "Vanha iskelmätähti",
+      "Ex-mäkihyppääjä",
+      "Kyläkaupan keisari",
+      "Ylen uutisankkuri",
+    ]);
+  });
+
+  it("reacts in the day's own voice", async () => {
+    const monday = bartenderForDay(1);
+    const result = await judge(category("kunta"), "Sottunga", false, monday, 0);
+    expect(monday.lines.pirtu).toContain(result.comment);
+  });
+});
+
+describe("totals and sharing", () => {
+  it("adds up the strength of every drink served", async () => {
     const c = category("kunta");
-    const results = [judge(c, "Sottunga", false, 0), judge(c, "Helsinki", false, 0)];
+    const host = bartenderForDay(0);
+    const results = [
+      await judge(c, "Sottunga", false, host, 0),
+      await judge(c, "Helsinki", false, host, 0),
+    ];
     expect(results[0]?.drink.abv).toBe(80);
     expect(promille(results)).toBeCloseTo(0.8);
+    // 2 cl of 80 % pirtu plus a glass of water.
+    expect(pureAlcoholCl(results)).toBeCloseTo(1.6);
+  });
+
+  it("copies one emoji per round, the bartender and the link", async () => {
+    const c = category("kunta");
+    const host = bartenderForDay(6);
+    const results = [
+      await judge(c, "Sottunga", false, host, 0),
+      await judge(c, "Tukholma", false, host, 0),
+    ];
+    const lines = shareText(results, host.name, "https://example.com/").split("\n");
+    expect(lines[1]).toBe("Tiskin takana: Ylen uutisankkuri");
+    expect(lines[2]).toBe("🔥💧");
+    expect(lines[3]).toContain("0,80 ‰");
+    expect(lines.at(-1)).toBe("https://example.com/");
   });
 });

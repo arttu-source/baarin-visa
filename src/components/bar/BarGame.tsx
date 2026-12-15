@@ -1,52 +1,78 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { PubScene } from "./scene/PubScene";
-import type { Category } from "./sim/data";
 import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
+import { bartenderForDay } from "@/data/bartenders";
+import type { Category } from "@/data/questions";
+import { audio } from "@/lib/audioManager";
+import {
+  BAR_NAME,
   ROUNDS,
   ROUND_SECONDS,
   abvLabel,
   fi,
+  isStrong,
   judge,
   promille,
   shuffledCategories,
   swayAmount,
   type RoundResult,
-} from "./sim/rules";
-import { Receipt } from "./ui/Receipt";
+} from "@/lib/barRules";
+import { IntroOverlay } from "./IntroOverlay";
+import { PubScene } from "./PubScene";
+import { Receipt } from "./Receipt";
+import { StrongEffects } from "./StrongEffects";
 
-type Phase = "intro" | "asking" | "serving" | "receipt";
+type Phase = "intro" | "entering" | "greeting" | "asking" | "serving" | "receipt";
 
-export const BAR_NAME = "Pub Viimeinen Pisara";
-
-export function Game() {
+export function BarGame() {
   const [phase, setPhase] = useState<Phase>("intro");
+  const [day, setDay] = useState(() => new Date().getDay());
   const [categories, setCategories] = useState<Category[]>([]);
   const [results, setResults] = useState<RoundResult[]>([]);
   const [answer, setAnswer] = useState("");
   const [remaining, setRemaining] = useState(ROUND_SECONDS);
   const [ready, setReady] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
   const answerRef = useRef("");
+  const judging = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const beginRef = useRef<HTMLButtonElement>(null);
 
+  const bartender = bartenderForDay(day);
   const round = results.length;
   const category = categories[phase === "serving" ? round - 1 : round];
   const last = results[results.length - 1];
   const promilleNow = promille(results);
+  const sway = swayAmount(promilleNow);
+  const strongServe = phase === "serving" && last !== undefined && isStrong(last.drink);
 
   useEffect(() => {
     setReducedMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    void audio.preload();
+    if (import.meta.env.DEV) (window as unknown as { __bar?: unknown }).__bar = { audio };
   }, []);
 
   const submit = useCallback(
-    (timedOut: boolean) => {
-      if (!category) return;
-      const result = judge(category, answerRef.current, timedOut, Math.random());
-      setResults((prev) => [...prev, result]);
-      setPhase("serving");
+    async (timedOut: boolean) => {
+      if (!category || judging.current) return;
+      judging.current = true;
+      try {
+        const result = await judge(category, answerRef.current, timedOut, bartender, Math.random());
+        setResults((prev) => [...prev, result]);
+        setPhase("serving");
+        void audio.playVoice(`${bartender.day}_${result.drink.kind}`);
+      } finally {
+        judging.current = false;
+      }
     },
-    [category],
+    [category, bartender],
   );
 
   // Countdown for the current question.
@@ -60,7 +86,7 @@ export function Game() {
       setRemaining(left);
       if (left <= 0) {
         window.clearInterval(timer);
-        submit(true);
+        void submit(true);
       }
     }, 200);
     return () => window.clearInterval(timer);
@@ -68,9 +94,17 @@ export function Game() {
 
   useEffect(() => {
     if (phase === "serving") nextRef.current?.focus();
+    if (phase === "greeting") beginRef.current?.focus();
   }, [phase]);
 
-  const start = () => {
+  const enter = () => {
+    audio.start();
+    void audio.playVoice("enter_bar");
+    setPhase("entering");
+  };
+
+  const begin = () => {
+    audio.start();
     setCategories(shuffledCategories(Math.random));
     setResults([]);
     setAnswer("");
@@ -86,33 +120,55 @@ export function Game() {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (phase === "asking") submit(false);
+    if (phase === "asking") void submit(false);
+  };
+
+  const toggleSound = () => {
+    const on = !soundOn;
+    setSoundOn(on);
+    audio.setEnabled(on);
   };
 
   const onReady = useCallback(() => setReady(true), []);
+  const onSeated = useCallback(() => setPhase((p) => (p === "entering" ? "greeting" : p)), []);
+  const onThud = useCallback((strong: boolean) => audio.thud(strong), []);
   const seconds = Math.ceil(remaining);
   const urgent = remaining <= 5;
+  const woozy = sway > 0.05 && !reducedMotion;
 
   return (
     <main
       className="fixed inset-0 overflow-hidden bg-background font-sans text-foreground"
       data-scene-ready={ready ? "" : undefined}
       data-phase={phase}
+      data-bartender={bartender.id}
+      style={{ "--drunk": String(sway) } as CSSProperties}
     >
-      <div className="absolute inset-0 print:hidden">
+      <div className={`absolute inset-0 print:hidden ${woozy ? "drunk-blur" : ""}`}>
         <PubScene
+          stage={phase === "intro" ? "door" : "inside"}
+          look={bartender.look}
           serveId={results.length}
           drink={last ? last.drink.kind : null}
           drinkOnCounter={phase === "serving"}
-          sway={swayAmount(promilleNow)}
+          strong={strongServe}
+          sway={sway}
           reducedMotion={reducedMotion}
           onReady={onReady}
+          onSeated={onSeated}
+          onThud={onThud}
         />
       </div>
       <div className="pointer-events-none absolute inset-0 bg-vignette print:hidden" aria-hidden />
+      {woozy ? (
+        <div className="drunk-warm pointer-events-none absolute inset-0 print:hidden" aria-hidden />
+      ) : null}
+      {strongServe && last && !reducedMotion ? (
+        <StrongEffects key={results.length} label={abvLabel(last.drink.abv)} />
+      ) : null}
 
       {/* status bar */}
-      {phase !== "intro" && phase !== "receipt" ? (
+      {phase === "asking" || phase === "serving" ? (
         <header className="absolute inset-x-0 top-0 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 p-4 text-sm print:hidden sm:p-6">
           <div className="min-w-0">
             <p className="truncate font-display text-base text-primary">{BAR_NAME}</p>
@@ -131,22 +187,26 @@ export function Game() {
         </header>
       ) : null}
 
-      {phase === "intro" ? (
-        <section className="absolute inset-0 flex items-center justify-center p-4">
-          <div className="hud-card max-w-md p-7 text-center">
-            <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">
-              {BAR_NAME}
+      {phase === "intro" ? <IntroOverlay bartender={bartender} onEnter={enter} /> : null}
+
+      {phase === "entering" || phase === "greeting" ? (
+        <section
+          className="absolute inset-x-0 bottom-0 flex justify-center px-4 pb-14 pt-4 print:hidden"
+          aria-live="polite"
+        >
+          <div className="hud-card w-full max-w-xl p-5">
+            <p className="hud-label">{bartender.name}</p>
+            <p
+              className="mt-1 font-display text-xl italic leading-snug text-foreground"
+              data-testid="greeting"
+            >
+              ”{bartender.greeting}”
             </p>
-            <h1 className="mt-3 font-display text-4xl leading-tight text-primary">
-              Lähiöbaarin tietovisa
-            </h1>
-            <p className="mt-4 text-sm leading-relaxed text-foreground/85">
-              Seitsemän kysymystä, 25 sekuntia per kysymys. Mitä harvinaisempi vastaus, sitä
-              vahvempaa baarimikko kaataa. Tavallisella vastauksella saa vettä.
-            </p>
-            <button type="button" onClick={start} className="hud-button mt-6 w-full">
-              Istu tiskille
-            </button>
+            {phase === "greeting" ? (
+              <button ref={beginRef} type="button" onClick={begin} className="hud-button mt-4 w-full">
+                Aloitetaan
+              </button>
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -156,7 +216,7 @@ export function Game() {
           <section className="absolute inset-x-0 top-20 flex justify-center px-4 print:hidden sm:top-8">
             <div className="hud-card w-full max-w-xl px-6 py-4 text-center">
               <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
-                Baarimikko kysyy
+                {bartender.name} kysyy
               </p>
               <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
                 {category.prompt}
@@ -182,7 +242,7 @@ export function Game() {
           </section>
           <form
             onSubmit={onSubmit}
-            className="absolute inset-x-0 bottom-0 flex justify-center p-4 print:hidden sm:p-8"
+            className="absolute inset-x-0 bottom-0 flex justify-center px-4 pb-14 pt-4 print:hidden"
           >
             <div className="hud-card flex w-full max-w-xl gap-2 p-2">
               <input
@@ -218,7 +278,7 @@ export function Game() {
               ”{last.comment}”
             </p>
             <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
-              – baarimikko
+              – {bartender.name}
             </p>
             <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4">
               <div>
@@ -249,7 +309,20 @@ export function Game() {
         </section>
       ) : null}
 
-      {phase === "receipt" ? <Receipt results={results} onRestart={start} /> : null}
+      {phase === "receipt" ? (
+        <Receipt results={results} bartender={bartender} onRestart={begin} />
+      ) : null}
+
+      <div className="absolute bottom-2 left-2 z-20 flex gap-2 print:hidden">
+        <button type="button" onClick={toggleSound} aria-pressed={soundOn} className="hud-chip">
+          {soundOn ? "Äänet päällä" : "Äänet pois"}
+        </button>
+        {phase !== "receipt" ? (
+          <button type="button" onClick={() => setDay((d) => (d + 1) % 7)} className="hud-chip">
+            Vaihda hahmoa
+          </button>
+        ) : null}
+      </div>
     </main>
   );
 }

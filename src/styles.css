@@ -235,6 +235,107 @@
   opacity: 0.6;
 }
 
+@utility hud-chip {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: oklch(0.17 0.025 50 / 82%);
+  color: var(--color-muted-foreground);
+  padding: 0.3rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  &:hover {
+    color: var(--color-foreground);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-foreground);
+    outline-offset: 2px;
+  }
+}
+
+/* Strong drinks: a warm flash as the glass lands, and percent signs drifting up. */
+@keyframes strong-flash {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@utility strong-flash {
+  background: radial-gradient(
+    ellipse at 50% 60%,
+    oklch(0.85 0.16 70 / 0%) 20%,
+    oklch(0.7 0.19 50 / 60%) 100%
+  );
+  animation: strong-flash 1.7s ease-out 0.7s both;
+}
+
+@keyframes percent-float {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-55vh) scale(1.25) rotate(var(--tilt, 0deg));
+    opacity: 0;
+  }
+}
+
+@utility percent-particle {
+  position: absolute;
+  bottom: 16%;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-primary);
+  text-shadow: 0 0 12px oklch(0.8 0.14 75 / 70%);
+  animation: percent-float 2.4s ease-out both;
+}
+
+/* Intoxication: --drunk (0–1) on <main> scales a slow blur and warm pulse. */
+@keyframes drunk-pulse {
+  0%,
+  100% {
+    filter: blur(0px) saturate(1);
+  }
+  50% {
+    filter: blur(calc(var(--drunk, 0) * 2.4px)) saturate(calc(1 + var(--drunk, 0) * 0.3));
+  }
+}
+
+@utility drunk-blur {
+  animation: drunk-pulse 5.5s ease-in-out infinite;
+}
+
+@keyframes drunk-warm {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: calc(var(--drunk, 0) * 0.35);
+  }
+}
+
+@utility drunk-warm {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    oklch(0.8 0.15 65 / 25%) 0%,
+    oklch(0.6 0.19 40 / 70%) 100%
+  );
+  opacity: 0;
+  animation: drunk-warm 5.5s ease-in-out infinite;
+}
+
 @media print {
   html,
   body {

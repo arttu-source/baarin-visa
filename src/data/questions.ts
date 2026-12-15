@@ -1,4 +1,4 @@
-// Built-in answer dictionary. Each answer: [rarity 0–80, name, ...accepted aliases].
+// Question categories and the built-in answer dictionary; a game draws seven of them. Each answer: [rarity 0–80, name, ...accepted aliases].
 export type Answer = [number, string, ...string[]];
 
 export interface Category {
@@ -178,6 +178,65 @@ export const CATEGORIES: Category[] = [
       [66, "Minea Blomqvist"], [68, "Volmari Iso-Hollo"], [70, "Albin Stenroos"],
       [72, "Eero Lehtonen"], [74, "Heikki Savolainen"], [76, "Verner Järvinen"],
       [78, "Julius Saaristo"], [80, "Kaarlo Koskelo"],
+    ],
+  },
+  {
+    id: "jarvi",
+    prompt: "Suomalainen järvi",
+    short: "Järvi",
+    answers: [
+      [0, "Saimaa"], [3, "Päijänne"], [5, "Inarijärvi", "inari"], [8, "Näsijärvi"], [10, "Oulujärvi"],
+      [12, "Pielinen"], [14, "Pyhäjärvi"], [16, "Kallavesi"], [18, "Keitele"], [20, "Vesijärvi"],
+      [22, "Tuusulanjärvi"], [24, "Lohjanjärvi"], [26, "Bodominjärvi", "bodom"], [28, "Längelmävesi"],
+      [30, "Vanajavesi"], [32, "Puula", "puulavesi"], [34, "Höytiäinen"], [36, "Kitkajärvi", "kitka"],
+      [38, "Kemijärvi"], [40, "Lappajärvi"], [42, "Orivesi"], [44, "Haukivesi"], [45, "Kilpisjärvi"],
+      [46, "Kyrösjärvi"], [48, "Roine"], [50, "Mallasvesi"], [52, "Konnevesi"], [54, "Nilakka"],
+      [56, "Kiantajärvi"], [58, "Lokka", "lokan tekojärvi"], [60, "Juojärvi"], [62, "Suvasvesi"],
+      [64, "Onkivesi"], [66, "Porttipahta", "porttipahdan tekojärvi"], [68, "Koitere"],
+      [70, "Kivijärvi"], [72, "Lentua"], [74, "Ontojärvi"], [76, "Simojärvi"], [78, "Pesiöjärvi"],
+      [80, "Vuokkijärvi"],
+    ],
+  },
+  {
+    id: "elokuva",
+    prompt: "Suomalainen elokuva tai tv-sarja",
+    short: "Elokuva/sarja",
+    answers: [
+      [0, "Tuntematon sotilas"], [3, "Salatut elämät", "salkkarit"],
+      [5, "Muumit", "muumilaakson tarinoita", "muumilaakso"], [7, "Uuno Turhapuro", "uuno"],
+      [9, "Pasila"], [10, "Putous"], [12, "Napapiirin sankarit"], [14, "Mies vailla menneisyyttä"],
+      [15, "Kummeli"], [16, "Talvisota"], [18, "Vares"], [20, "Sorjonen"], [21, "Pahat pojat"],
+      [23, "Rölli"], [24, "Häjyt"], [25, "Risto Räppääjä"], [26, "Kotikatu"], [28, "Pikku Kakkonen"],
+      [30, "Leningrad Cowboys Go America", "leningrad cowboys"], [31, "Täällä Pohjantähden alla"],
+      [32, "Rare Exports"], [33, "Hymyilevä mies"], [34, "Ariel"], [35, "Tulitikkutehtaan tyttö"],
+      [36, "Kuolleet lehdet"], [38, "Vääpeli Körmy", "körmy"], [40, "Metsolat"], [42, "Raid"],
+      [44, "Studio Julmahuvi", "julmahuvi"], [46, "Hyvät herrat"], [48, "Tankki täyteen"],
+      [50, "Kahdeksan surmanluotia"], [52, "Komisario Palmun erehdys", "komisario palmu", "palmu"],
+      [54, "Valkoinen peura"], [56, "Pekka ja Pätkä", "pekka puupää"], [58, "Ruusun aika"],
+      [60, "Calamari Union"], [62, "Arvottomat"], [64, "Kiljusen herrasväki"],
+      [66, "Sodan ja rauhan miehet"], [68, "Rintamäkeläiset"], [70, "Hovimäki"],
+      [72, "Naapurilähiö"], [74, "Punainen viiva"], [76, "Loma"], [78, "Jäniksen vuosi"],
+      [80, "Yhdeksän tapaa lähestyä Helsinkiä"],
+    ],
+  },
+  {
+    id: "yritys",
+    prompt: "Suomalainen yritys tai brändi",
+    short: "Yritys/brändi",
+    answers: [
+      [0, "Nokia"], [3, "Fazer"], [4, "Marimekko"], [5, "Finnair"], [6, "Fiskars"], [7, "Kone"],
+      [8, "Valio"], [9, "Iittala"], [10, "Supercell"], [11, "Rovio"], [12, "Neste"], [14, "Arabia"],
+      [15, "Hesburger", "hese"], [16, "Sisu"], [17, "Suunto"], [18, "Polar"], [19, "Wärtsilä"],
+      [20, "Stockmann"], [21, "Prisma"], [22, "Paulig"], [23, "Hartwall"], [24, "Olvi"], [25, "Karhu"],
+      [26, "Nokian Renkaat", "nokian"], [27, "Kesko", "k-kauppa"], [28, "Lumene"], [29, "Reima"],
+      [30, "Panda"], [31, "Atria"], [32, "Saarioinen"], [33, "UPM"], [34, "Stora Enso"],
+      [35, "Fortum"], [36, "Tikkurila"], [37, "Ponsse"], [38, "Valtra"], [39, "Halti"], [40, "Luhta"],
+      [41, "Finlayson"], [42, "Jopo"], [44, "Helkama"], [46, "Kotipizza"],
+      [48, "Sinebrychoff", "koff"], [50, "Hackman"], [52, "Nanso"], [54, "Tunturi"], [56, "Peltonen"],
+      [58, "Rapala"], [60, "Pentik"], [62, "Aarikka"], [64, "Kalevala Koru", "kalevala"],
+      [66, "Nokian Jalkineet"], [68, "Harvia"], [70, "Sievi", "sievin jalkine"],
+      [72, "Lapuan Kankurit"], [74, "Jalas"], [76, "Turun Sinappi", "turun sinappia"],
+      [78, "Rosenlew"], [80, "Upo"],
     ],
   },
 ];
