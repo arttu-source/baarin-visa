@@ -9,6 +9,7 @@ import {
   isRefused,
   judge,
   promille,
+  rarityLabel,
   refusalLine,
   pureAlcoholCl,
   shareText,
@@ -146,6 +147,15 @@ describe("refusing unknown answers", () => {
       expect(b.lines.refuse.length).toBeGreaterThan(0);
       expect(b.lines.refuse).toContain(refusalLine(b, 0.99));
     }
+  });
+});
+
+describe("rarity verdicts", () => {
+  it("names how rare an answer was", () => {
+    expect(rarityLabel(null)).toBe("Ei kelvannut");
+    expect(rarityLabel(0)).toBe("Kaikkien tuntema");
+    expect(rarityLabel(80)).toBe("Legendaarinen!");
+    expect(rarityLabel(31)).toBe("Harvinainen");
   });
 });
 

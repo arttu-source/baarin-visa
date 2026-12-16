@@ -103,6 +103,16 @@ export interface RoundResult {
   timedOut: boolean;
 }
 
+/** A short verdict on how rare an accepted answer was (null = no accepted answer). */
+export function rarityLabel(rarity: number | null): string {
+  if (rarity === null) return "Ei kelvannut";
+  if (rarity >= 60) return "Legendaarinen!";
+  if (rarity >= 45) return "Todella harvinainen";
+  if (rarity >= 30) return "Harvinainen";
+  if (rarity >= 14) return "Melko tavallinen";
+  return "Kaikkien tuntema";
+}
+
 /** An unrecognised answer given in time is turned away; the player may try again. */
 export const isRefused = (result: RoundResult) => !result.timedOut && result.match === null;
 
