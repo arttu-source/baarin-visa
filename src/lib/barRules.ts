@@ -3,8 +3,9 @@ import type { Bartender, ReactionKey } from "@/data/bartenders";
 import { CATEGORIES, type Category } from "@/data/questions";
 import { evaluateAnswer, type AnswerEvaluator, type Match } from "./answerEvaluator";
 
-export const BAR_NAME = "Pub Viimeinen Pisara";
-export const GAME_TITLE = "Lähiöbaarin tietovisa";
+export const BAR_NAME = "Promiljoona";
+export const GAME_TITLE = "Promiljoona";
+export const GAME_SUBTITLE = "Lähiöbaarin tietovisa";
 
 export type DrinkKind =
   | "vesi"
@@ -175,7 +176,7 @@ export function shareText(results: RoundResult[], bartenderName: string, url: st
   );
   const totals = `Humalatila ${fi(promille(results), 2)} ‰`;
   return [
-    `🍻 ${GAME_TITLE} – ${BAR_NAME}`,
+    `🍻 ${GAME_TITLE} – ${GAME_SUBTITLE}`,
     `Tiskin takana: ${bartenderName}`,
     results.map((r) => EMOJI[r.drink.kind]).join(""),
     strongest ? `${totals} · vahvin juoma: ${strongest.name} ${abvLabel(strongest.abv)}` : totals,
