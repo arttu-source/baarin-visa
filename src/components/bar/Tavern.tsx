@@ -216,57 +216,118 @@ export interface RegularLook {
   skin: string;
 }
 
+// Seated on a bar stool at a small round table, just behind the counter's back edge.
 export const REGULARS: RegularLook[] = [
-  { x: -2.6, z: -0.85, coat: "#3b4a3d", hair: "#2a1f18", skin: "#e0b48e" },
-  { x: 2.55, z: -0.85, coat: "#6a2f28", hair: "#b8b0a4", skin: "#d8a77f" },
+  { x: -2.3, z: -0.5, coat: "#3b4a3d", hair: "#2a1f18", skin: "#e0b48e" },
+  { x: 2.3, z: -0.5, coat: "#6a2f28", hair: "#b8b0a4", skin: "#d8a77f" },
 ];
+
+/** Arm angles (radians about the shoulder): hand on the table, and glass raised. */
+export const ARM_REST = -1.15;
+export const ARM_RAISED = -2.6;
+const SEAT_Y = 0.62;
+const NECK_Y = 1.47;
 
 export function Regular(props: {
   look: RegularLook;
   rootRef: NodeRef;
   headRef: NodeRef;
   armRef: NodeRef;
+  /** The glass in hand; the stepper keeps it upright while the arm moves. */
+  mugRef: NodeRef;
 }) {
   const { look } = props;
   return (
-    <group ref={props.rootRef} position={[look.x, 0, look.z]}>
-      <mesh position={[0, 0.5, 0]}>
-        <boxGeometry args={[0.4, 1, 0.26]} />
-        <Flat color="#262a33" />
+    <group position={[look.x, 0, look.z]}>
+      {/* stool and table */}
+      <mesh position={[0, SEAT_Y - 0.03, 0]}>
+        <cylinderGeometry args={[0.19, 0.17, 0.06, 8]} />
+        <Flat color="#6b2f25" />
       </mesh>
-      <mesh position={[0, 1.2, 0]}>
-        <boxGeometry args={[0.52, 0.72, 0.3]} />
-        <Flat color={look.coat} />
+      <mesh position={[0, SEAT_Y / 2 - 0.03, 0]}>
+        <cylinderGeometry args={[0.025, 0.025, SEAT_Y - 0.06, 5]} />
+        <Flat color="#2a2623" roughness={0.4} />
       </mesh>
-      <mesh position={[-0.33, 1.2, 0]}>
-        <boxGeometry args={[0.13, 0.62, 0.16]} />
-        <Flat color={look.coat} />
+      <mesh position={[0, 0.02, 0]}>
+        <cylinderGeometry args={[0.17, 0.19, 0.03, 8]} />
+        <Flat color="#2a2623" roughness={0.4} />
       </mesh>
-      <group ref={props.armRef} position={[0.33, 1.5, 0]}>
-        <mesh position={[0, -0.28, 0]}>
-          <boxGeometry args={[0.13, 0.62, 0.16]} />
-          <Flat color={look.coat} />
+      <group position={[0.16, 0, 0.5]}>
+        <mesh position={[0, 0.98, 0]}>
+          <cylinderGeometry args={[0.3, 0.3, 0.04, 8]} />
+          <Flat color="#7a5232" />
         </mesh>
-        <mesh position={[0, -0.6, 0.08]}>
-          <cylinderGeometry args={[0.055, 0.05, 0.12, 6]} />
-          <Flat color="#e3b14a" opacity={0.85} />
+        <mesh position={[0, 0.48, 0]}>
+          <cylinderGeometry args={[0.035, 0.035, 0.96, 5]} />
+          <Flat color="#2a2623" />
+        </mesh>
+        <mesh position={[0, 0.02, 0]}>
+          <cylinderGeometry args={[0.2, 0.22, 0.03, 8]} />
+          <Flat color="#2a2623" />
         </mesh>
       </group>
-      <group ref={props.headRef} position={[0, 1.78, 0]}>
-        <mesh>
-          <boxGeometry args={[0.28, 0.3, 0.28]} />
+
+      {/* the person; root bounces on a good answer */}
+      <group ref={props.rootRef}>
+        {/* thighs and shins */}
+        {[-0.12, 0.12].map((lx) => (
+          <group key={lx}>
+            <mesh position={[lx, SEAT_Y + 0.08, 0.2]}>
+              <boxGeometry args={[0.15, 0.15, 0.42]} />
+              <Flat color="#262a33" />
+            </mesh>
+            <mesh position={[lx, 0.32, 0.4]}>
+              <boxGeometry args={[0.13, 0.62, 0.13]} />
+              <Flat color="#262a33" />
+            </mesh>
+            <mesh position={[lx, 0.04, 0.46]}>
+              <boxGeometry args={[0.14, 0.08, 0.26]} />
+              <Flat color="#1a110c" />
+            </mesh>
+          </group>
+        ))}
+        {/* torso, shoulders, neck */}
+        <mesh position={[0, 1.04, 0]}>
+          <boxGeometry args={[0.5, 0.64, 0.3]} />
+          <Flat color={look.coat} />
+        </mesh>
+        <mesh position={[-0.33, 1.02, 0]}>
+          <boxGeometry args={[0.13, 0.6, 0.16]} />
+          <Flat color={look.coat} />
+        </mesh>
+        <mesh position={[0, NECK_Y - 0.07, 0]}>
+          <boxGeometry args={[0.13, 0.12, 0.13]} />
           <Flat color={look.skin} />
         </mesh>
-        <mesh position={[0, 0.13, -0.01]}>
-          <boxGeometry args={[0.3, 0.1, 0.3]} />
-          <Flat color={look.hair} />
-        </mesh>
-        {[-0.065, 0.065].map((x) => (
-          <mesh key={x} position={[x, 0.02, 0.145]}>
-            <boxGeometry args={[0.04, 0.04, 0.01]} />
-            <Flat color="#1a110c" />
+        <group ref={props.armRef} position={[0.33, 1.3, 0]} rotation={[ARM_REST, 0, 0]}>
+          <mesh position={[0, -0.28, 0]}>
+            <boxGeometry args={[0.13, 0.6, 0.16]} />
+            <Flat color={look.coat} />
           </mesh>
-        ))}
+          <group ref={props.mugRef} position={[0, -0.62, 0]}>
+            <mesh position={[0, 0.05, 0]}>
+              <cylinderGeometry args={[0.055, 0.05, 0.11, 6]} />
+              <Flat color="#e3b14a" opacity={0.85} />
+            </mesh>
+          </group>
+        </group>
+        {/* head pivots at the neck */}
+        <group ref={props.headRef} position={[0, NECK_Y, 0]}>
+          <mesh position={[0, 0.14, 0]}>
+            <boxGeometry args={[0.28, 0.28, 0.28]} />
+            <Flat color={look.skin} />
+          </mesh>
+          <mesh position={[0, 0.3, -0.01]}>
+            <boxGeometry args={[0.3, 0.1, 0.3]} />
+            <Flat color={look.hair} />
+          </mesh>
+          {[-0.065, 0.065].map((x) => (
+            <mesh key={x} position={[x, 0.16, 0.142]}>
+              <boxGeometry args={[0.04, 0.04, 0.01]} />
+              <Flat color="#1a110c" />
+            </mesh>
+          ))}
+        </group>
       </group>
     </group>
   );
