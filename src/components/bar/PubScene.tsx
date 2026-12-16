@@ -4,18 +4,11 @@ import * as THREE from "three";
 import type { BartenderLook } from "@/data/bartenders";
 import type { DrinkKind } from "@/lib/barRules";
 import { BartenderFigure, HEAD_Y } from "./Bartender";
-import {
-  CounterDecor,
-  DOOR_Z,
-  Dust,
-  Entrance,
-  Furniture,
-  HangingGlasses,
-  NeonSign,
-} from "./Decor";
+import { CounterDecor, DOOR_Z, Dust, Entrance, Furniture, HangingGlasses, NeonSign } from "./Decor";
 import { DrinkModel } from "./Drinks";
 import { Counter, Lamp, Shelves } from "./Room";
 import { COUNTER_TOP, Flat, makeWoodTexture } from "./parts";
+import { Jukebox, PoolTable, Pictures, REGULARS, Regular, SPARKS, Sparks } from "./Tavern";
 
 // Layout (metres). The player ends up seated at +z looking toward -z.
 const CAMERA_POS = new THREE.Vector3(0, 1.44, 2.3);
@@ -44,6 +37,9 @@ const SWAY_Y = 0.035;
 const SWAY_ROLL = 0.07;
 const SWAY_LOOK = 0.16;
 const DUST = 140;
+// Cheer after a good answer.
+const CHEER_DECAY = 1.1;
+const SPARK_SECONDS = 1.8;
 
 export interface PubSceneProps {
   /** "door": waiting outside. "inside": walk in, then stay seated. */
@@ -54,6 +50,8 @@ export interface PubSceneProps {
   drinkOnCounter: boolean;
   /** The drink being served is 32 % or stronger. */
   strong: boolean;
+  /** The last answer was recognised, so the bar cheers when the glass lands. */
+  good: boolean;
   sway: number;
   reducedMotion: boolean;
   onReady: () => void;
@@ -67,7 +65,7 @@ const smooth = (x: number) => {
 };
 
 function World(props: PubSceneProps) {
-  const { stage, look, serveId, drink, drinkOnCounter, strong, sway, reducedMotion } = props;
+  const { stage, look, serveId, drink, drinkOnCounter, strong, good, sway, reducedMotion } = props;
   const { onReady, onSeated, onThud } = props;
   const wallMap = useMemo(() => makeWoodTexture("#5a3a27", "rgba(20,10,5,0.55)", 8, [4, 2]), []);
   const topMap = useMemo(() => makeWoodTexture("#9a7048", "rgba(40,20,8,0.4)", 4, [3, 1]), []);
@@ -89,7 +87,28 @@ function World(props: PubSceneProps) {
   const door = useRef<THREE.Group>(null);
   const neon = useRef<THREE.PointLight>(null);
   const dustPoints = useRef<THREE.Points>(null);
+  const jukeLight = useRef<THREE.PointLight>(null);
+  const jukeBars = useRef<THREE.Group>(null);
+  const cheerLight = useRef<THREE.PointLight>(null);
+  const sparkPoints = useRef<THREE.Points>(null);
+  const regularRoots = useRef<(THREE.Group | null)[]>([]);
+  const regularHeads = useRef<(THREE.Group | null)[]>([]);
+  const regularArms = useRef<(THREE.Group | null)[]>([]);
+  const sparkPositions = useMemo(() => new Float32Array(SPARKS * 3).fill(-50), []);
+  const sparkVelocities = useMemo(() => {
+    const v = new Float32Array(SPARKS * 3);
+    for (let i = 0; i < SPARKS; i++) {
+      const a = (i / SPARKS) * Math.PI * 2 * 3.7;
+      const r = 0.4 + (((i * 41) % 10) / 10) * 0.9;
+      v[i * 3] = Math.cos(a) * r * 0.6;
+      v[i * 3 + 1] = 1.4 + (((i * 29) % 10) / 10) * 1.6;
+      v[i * 3 + 2] = Math.sin(a) * r * 0.4 - 0.2;
+    }
+    return v;
+  }, []);
   const state = useRef({
+    cheer: 0,
+    sparkT: 99,
     serveId: 0,
     t: 1,
     scale: 0,
@@ -152,6 +171,10 @@ function World(props: PubSceneProps) {
         s.bounce = 0;
         if (s.strong && !reducedMotion) s.shake = 1;
         onThud(s.strong);
+        if (good) {
+          s.cheer = 1;
+          s.sparkT = 0;
+        }
       }
     }
     s.bounce += dt;
@@ -165,7 +188,8 @@ function World(props: PubSceneProps) {
     const serving = s.t < 0.7;
     if (bartender.current) bartender.current.position.y = Math.sin(s.time * 1.3) * 0.008;
     if (head.current) {
-      head.current.position.y = HEAD_Y + (serving ? Math.abs(Math.sin(s.t * Math.PI * 5)) * 0.025 : 0);
+      head.current.position.y =
+        HEAD_Y + (serving ? Math.abs(Math.sin(s.t * Math.PI * 5)) * 0.025 : 0);
       head.current.rotation.y = Math.sin(s.time * 0.35) * 0.12;
       head.current.rotation.x = s.t < 0.5 ? 0.22 * Math.sin(s.t * 2 * Math.PI) : 0;
       head.current.rotation.z = serving ? Math.sin(s.t * Math.PI * 5) * 0.06 : 0;
@@ -197,6 +221,55 @@ function World(props: PubSceneProps) {
         if (y > 3.3) y = 0.4;
         attr.setY(i, y);
         attr.setX(i, attr.getX(i) + Math.sin(s.time * 0.4 + i) * dt * 0.012);
+      }
+      attr.needsUpdate = true;
+    }
+
+    // A good answer: warm light swell, jukebox beat, regulars turn and raise a glass.
+    const effect = reducedMotion ? 0.35 : 1;
+    s.cheer *= Math.exp(-CHEER_DECAY * dt);
+    const cheer = s.cheer * effect;
+    if (cheerLight.current) cheerLight.current.intensity = 16 * cheer;
+    if (jukeLight.current)
+      jukeLight.current.intensity = 1.4 + 3.2 * cheer + Math.sin(s.time * 3) * 0.25;
+    if (jukeBars.current) {
+      jukeBars.current.children.forEach((bar, i) => {
+        const beat = Math.abs(Math.sin(s.time * (3 + i * 1.7) + i * 1.3));
+        bar.scale.y = 0.25 + beat * (0.35 + 0.9 * cheer);
+      });
+    }
+    REGULARS.forEach((r, i) => {
+      const dir = -Math.sign(r.x);
+      const root = regularRoots.current[i];
+      const rHead = regularHeads.current[i];
+      const rArm = regularArms.current[i];
+      if (root) root.position.y = Math.abs(Math.sin(s.time * 14 + i * 2)) * 0.035 * cheer;
+      if (rHead) {
+        const idle = dir * (0.55 + Math.sin(s.time * 0.4 + i) * 0.1);
+        rHead.rotation.y = idle * (1 - Math.min(1, cheer * 1.6));
+        rHead.rotation.x = Math.sin(s.time * 16 + i) * 0.08 * cheer;
+      }
+      if (rArm) {
+        const target = -2.3 * Math.min(1, cheer * 1.8);
+        rArm.rotation.x += (target - rArm.rotation.x) * (1 - Math.exp(-10 * dt));
+      }
+    });
+    if (sparkPoints.current && !reducedMotion) {
+      s.sparkT += dt;
+      const attr = sparkPoints.current.geometry.getAttribute("position") as THREE.BufferAttribute;
+      const live = s.sparkT < SPARK_SECONDS;
+      for (let i = 0; i < SPARKS; i++) {
+        const t = s.sparkT;
+        if (live) {
+          attr.setXYZ(
+            i,
+            SLIDE_TO.x + (sparkVelocities[i * 3] ?? 0) * t,
+            COUNTER_TOP + 0.15 + (sparkVelocities[i * 3 + 1] ?? 0) * t - 2.4 * t * t,
+            SLIDE_TO.z + (sparkVelocities[i * 3 + 2] ?? 0) * t,
+          );
+        } else {
+          attr.setY(i, -50);
+        }
       }
       attr.needsUpdate = true;
     }
@@ -243,8 +316,20 @@ function World(props: PubSceneProps) {
       <fog attach="fog" args={["#120b08", 8, 22]} />
       <ambientLight intensity={0.55} color="#ffcf9e" />
       <hemisphereLight args={["#ffc890", "#2a160c", 0.5]} />
-      <pointLight color="#ffbe80" intensity={8} distance={7} decay={1.5} position={[0, 2.9, -0.9]} />
-      <pointLight color="#ffd0a0" intensity={2.5} distance={5} decay={1.6} position={[0, 2.1, 2.2]} />
+      <pointLight
+        color="#ffbe80"
+        intensity={8}
+        distance={7}
+        decay={1.5}
+        position={[0, 2.9, -0.9]}
+      />
+      <pointLight
+        color="#ffd0a0"
+        intensity={2.5}
+        distance={5}
+        decay={1.6}
+        position={[0, 2.1, 2.2]}
+      />
       <pointLight color="#ffc088" intensity={6} distance={8} decay={1.5} position={[0, 3.1, 4.8]} />
 
       <Shelves wallMap={wallMap} />
@@ -256,6 +341,27 @@ function World(props: PubSceneProps) {
         <Lamp key={x} x={x} />
       ))}
       <Furniture />
+      <Pictures />
+      <Jukebox lightRef={jukeLight} barsRef={jukeBars} />
+      <PoolTable />
+      {REGULARS.map((look, i) => (
+        <Regular
+          key={look.x}
+          look={look}
+          rootRef={(n) => (regularRoots.current[i] = n)}
+          headRef={(n) => (regularHeads.current[i] = n)}
+          armRef={(n) => (regularArms.current[i] = n)}
+        />
+      ))}
+      <Sparks pointsRef={sparkPoints} positions={sparkPositions} />
+      <pointLight
+        ref={cheerLight}
+        color="#ffb766"
+        intensity={0}
+        distance={9}
+        decay={1.4}
+        position={[0, 2.6, 1.2]}
+      />
       <Entrance doorRef={door} wallMap={wallMap} />
       <Dust pointsRef={dustPoints} positions={dust} />
 

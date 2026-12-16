@@ -152,6 +152,7 @@ export function BarGame() {
           drink={last ? last.drink.kind : null}
           drinkOnCounter={phase === "serving"}
           strong={strongServe}
+          good={last?.match != null}
           sway={sway}
           reducedMotion={reducedMotion}
           onReady={onReady}
