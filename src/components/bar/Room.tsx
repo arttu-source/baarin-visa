@@ -19,7 +19,7 @@ const BOTTLE_COLORS = [
 ];
 
 // Window opening in the back wall, behind the bartender (shared with Winter.tsx).
-export const WINDOW = { halfW: 0.85, bottom: 1.2, top: 2.55 };
+export const WINDOW = { halfW: 1.5, bottom: 1.15, top: 2.6 };
 
 export function Shelves({ wallMap }: { wallMap: THREE.Texture }) {
   const bottles = useMemo(() => {

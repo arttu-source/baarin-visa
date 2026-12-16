@@ -45,6 +45,130 @@ function makeSkyTexture() {
   return texture;
 }
 
+/** Vertical curtains of light; the stripes are periodic so the texture can scroll. */
+function makeAuroraTexture(seed: number) {
+  const w = 256;
+  const h = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, h, 0, 0);
+    grad.addColorStop(0, "rgba(90,255,170,1)");
+    grad.addColorStop(0.35, "rgba(60,220,200,0.75)");
+    grad.addColorStop(0.75, "rgba(140,100,255,0.35)");
+    grad.addColorStop(1, "rgba(140,100,255,0)");
+    ctx.fillStyle = grad;
+    for (let x = 0; x < w; x++) {
+      const t = (x / w) * Math.PI * 2;
+      const strength =
+        0.5 +
+        0.22 * Math.sin(t * 3 + seed) +
+        0.18 * Math.sin(t * 7 + seed * 2) +
+        0.1 * Math.sin(t * 13 + seed * 3);
+      ctx.globalAlpha = Math.max(0.05, Math.min(1, strength));
+      ctx.fillRect(x, 0, 1, h);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  return texture;
+}
+
+const AURORA = [
+  { z: -16.4, y: 5.7, w: 26, h: 5 },
+  { z: -15.9, y: 5.5, w: 22, h: 4 },
+  { z: -15.4, y: 5.3, w: 18, h: 3.4 },
+];
+
+function Reindeer({ x, nose }: { x: number; nose?: boolean }) {
+  return (
+    <group position={[x, 0, 0]}>
+      <mesh position={[0, 0.4, 0]}>
+        <boxGeometry args={[0.55, 0.26, 0.2]} />
+        <Cold color="#7a4f2e" emissive="#4a2c14" glow={0.9} />
+      </mesh>
+      {[-0.2, 0.2].flatMap((lx) =>
+        [-0.07, 0.07].map((lz) => (
+          <mesh key={`${lx}${lz}`} position={[lx, 0.2, lz]}>
+            <boxGeometry args={[0.05, 0.3, 0.05]} />
+            <Cold color="#5a3a22" emissive="#33200f" glow={0.9} />
+          </mesh>
+        )),
+      )}
+      <mesh position={[0.34, 0.55, 0]}>
+        <boxGeometry args={[0.2, 0.18, 0.15]} />
+        <Cold color="#8a5a34" emissive="#4a2c14" glow={0.9} />
+      </mesh>
+      {[-0.05, 0.05].map((lz) => (
+        <mesh key={lz} position={[0.34, 0.72, lz]} rotation={[0, 0, -0.3]}>
+          <cylinderGeometry args={[0.012, 0.012, 0.22, 4]} />
+          <Cold color="#d6c49a" emissive="#8a7a50" glow={0.9} />
+        </mesh>
+      ))}
+      {nose ? (
+        <mesh position={[0.46, 0.55, 0]}>
+          <sphereGeometry args={[0.045, 6, 5]} />
+          <meshBasicMaterial color="#ff2a2a" fog={false} toneMapped={false} />
+        </mesh>
+      ) : null}
+    </group>
+  );
+}
+
+/** Santa's sleigh and four reindeer, flying left to right; the stepper moves it. */
+function Sleigh() {
+  return (
+    <group>
+      {[2.7, 2.0, 1.3, 0.6].map((x, i) => (
+        <Reindeer key={x} x={x} nose={i === 0} />
+      ))}
+      <mesh position={[1.5, 0.45, 0]}>
+        <boxGeometry args={[2.4, 0.015, 0.015]} />
+        <Cold color="#d6b85a" emissive="#8a7a30" glow={1} />
+      </mesh>
+      <group position={[-0.3, 0, 0]}>
+        <mesh position={[0, 0.35, 0]}>
+          <boxGeometry args={[0.9, 0.3, 0.45]} />
+          <Cold color="#b3262a" emissive="#5a0f12" glow={0.9} />
+        </mesh>
+        <mesh position={[-0.5, 0.5, 0]}>
+          <boxGeometry args={[0.1, 0.35, 0.45]} />
+          <Cold color="#b3262a" emissive="#5a0f12" glow={0.9} />
+        </mesh>
+        {[-0.2, 0.2].map((z) => (
+          <mesh key={z} position={[0.05, 0.12, z]}>
+            <boxGeometry args={[1.1, 0.04, 0.04]} />
+            <Cold color="#d6b85a" emissive="#8a7a30" glow={1} />
+          </mesh>
+        ))}
+        <mesh position={[-0.1, 0.72, 0]}>
+          <boxGeometry args={[0.3, 0.38, 0.28]} />
+          <Cold color="#d02a2e" emissive="#6a1216" glow={1} />
+        </mesh>
+        <mesh position={[-0.1, 0.99, 0]}>
+          <boxGeometry args={[0.2, 0.18, 0.2]} />
+          <Cold color="#f0c9a0" emissive="#8a6a50" glow={0.9} />
+        </mesh>
+        <mesh position={[-0.02, 0.93, 0]}>
+          <boxGeometry args={[0.08, 0.12, 0.22]} />
+          <Cold color="#ffffff" emissive="#bbbbbb" glow={1} />
+        </mesh>
+        <mesh position={[-0.1, 1.15, 0]}>
+          <coneGeometry args={[0.13, 0.22, 5]} />
+          <Cold color="#d02a2e" emissive="#6a1216" glow={1} />
+        </mesh>
+        <mesh position={[-0.55, 0.78, 0]}>
+          <sphereGeometry args={[0.28, 7, 5]} />
+          <Cold color="#7a5430" emissive="#3a2610" glow={0.9} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 function Pine({ x, z, s }: { x: number; z: number; s: number }) {
   return (
     <group position={[x, GROUND_Y, z]} scale={s}>
@@ -76,12 +200,23 @@ const PINES: [number, number, number][] = [
   [0.7, -12.6, 1.9],
   [-3.6, -12, 1.8],
   [4.2, -5.5, 1.2],
+  [-4.8, -6.5, 1.3],
+  [-1.6, -5.4, 0.9],
+  [3.6, -11, 1.6],
 ];
 
 const STARS = 60;
 
 /** Window frame, the snowy night behind it and a cold glow that spills into the pub. */
-export function Winter(props: { snowRef: RefObject<THREE.Points | null>; flakes: Float32Array }) {
+export function Winter(props: {
+  snowRef: RefObject<THREE.Points | null>;
+  flakes: Float32Array;
+  /** Children are the aurora curtains; the stepper fades and scrolls them. */
+  auroraRef: RefObject<THREE.Group | null>;
+  /** The sleigh group; the stepper flies it across the window. */
+  santaRef: RefObject<THREE.Group | null>;
+}) {
+  const auroraMaps = useMemo(() => AURORA.map((_, i) => makeAuroraTexture(i * 1.7)), []);
   const sky = useMemo(makeSkyTexture, []);
   const stars = useMemo(() => {
     const a = new Float32Array(STARS * 3);
@@ -140,6 +275,25 @@ export function Winter(props: { snowRef: RefObject<THREE.Points | null>; flakes:
           <Cold color="#e3edf9" emissive="#86a2c8" glow={0.65} />
         </mesh>
       ))}
+      <group ref={props.auroraRef}>
+        {AURORA.map((a, i) => (
+          <mesh key={i} position={[0, a.y, a.z]} visible={false}>
+            <planeGeometry args={[a.w, a.h]} />
+            <meshBasicMaterial
+              map={auroraMaps[i] ?? null}
+              transparent
+              opacity={0}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+              fog={false}
+              toneMapped={false}
+            />
+          </mesh>
+        ))}
+      </group>
+      <group ref={props.santaRef} visible={false} position={[-8, 3, -8]}>
+        <Sleigh />
+      </group>
       {PINES.map(([x, z, s]) => (
         <Pine key={`${x}${z}`} x={x} z={z} s={s} />
       ))}

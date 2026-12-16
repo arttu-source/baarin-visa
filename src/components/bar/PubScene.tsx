@@ -41,6 +41,7 @@ const DUST = 140;
 // Cheer after a good answer.
 const CHEER_DECAY = 1.1;
 const SPARK_SECONDS = 1.8;
+const SANTA_SECONDS = 3.8;
 
 export interface PubSceneProps {
   /** "door": waiting outside. "inside": walk in, then stay seated. */
@@ -89,6 +90,8 @@ function World(props: PubSceneProps) {
   const neon = useRef<THREE.PointLight>(null);
   const dustPoints = useRef<THREE.Points>(null);
   const snowPoints = useRef<THREE.Points>(null);
+  const aurora = useRef<THREE.Group>(null);
+  const santa = useRef<THREE.Group>(null);
   const flakes = useMemo(() => {
     const a = new Float32Array(SNOW_FLAKES * 3);
     for (let i = 0; i < SNOW_FLAKES; i++) {
@@ -118,6 +121,9 @@ function World(props: PubSceneProps) {
     return v;
   }, []);
   const state = useRef({
+    aurora: 0,
+    auroraVis: 0,
+    santa: -1,
     cheer: 0,
     sparkT: 99,
     serveId: 0,
@@ -185,6 +191,9 @@ function World(props: PubSceneProps) {
         if (good) {
           s.cheer = 1;
           s.sparkT = 0;
+          s.aurora = 1;
+          // A rare answer (a strong drink) also brings Santa past the window.
+          if (s.strong && !reducedMotion) s.santa = 0;
         }
       }
     }
@@ -246,6 +255,40 @@ function World(props: PubSceneProps) {
         attr.setX(i, attr.getX(i) + Math.sin(s.time * 0.7 + i) * dt * 0.18);
       }
       attr.needsUpdate = true;
+    }
+
+    // Window: the aurora fades in after a good answer; a rare one sends Santa across.
+    s.aurora *= Math.exp(-0.28 * dt);
+    s.auroraVis = Math.min(s.aurora, s.auroraVis + 2.2 * dt);
+    const auroraLevel = s.auroraVis * (reducedMotion ? 0.4 : 1);
+    if (aurora.current) {
+      aurora.current.children.forEach((child, i) => {
+        const mesh = child as THREE.Mesh;
+        const mat = mesh.material as THREE.MeshBasicMaterial;
+        mesh.visible = auroraLevel > 0.01;
+        mat.opacity = Math.min(0.55, auroraLevel * (0.7 - i * 0.15));
+        if (!reducedMotion) {
+          if (mat.map) mat.map.offset.x += dt * (0.012 + i * 0.008);
+          mesh.position.x = Math.sin(s.time * (0.25 + i * 0.1) + i) * 0.9;
+          mesh.rotation.z = Math.sin(s.time * 0.35 + i * 2) * 0.04;
+        }
+      });
+    }
+    if (santa.current) {
+      if (s.santa >= 0) {
+        s.santa += dt / SANTA_SECONDS;
+        if (s.santa > 1) s.santa = -1;
+      }
+      santa.current.visible = s.santa >= 0;
+      if (s.santa >= 0) {
+        const t = s.santa;
+        santa.current.position.set(
+          -7 + t * 14,
+          2.95 + Math.sin(t * Math.PI) * 0.5 + Math.sin(s.time * 6) * 0.06,
+          -8,
+        );
+        santa.current.rotation.z = Math.cos(t * Math.PI) * -0.1;
+      }
     }
 
     // A good answer: warm light swell, jukebox beat, regulars turn and raise a glass.
@@ -387,7 +430,7 @@ function World(props: PubSceneProps) {
       />
       <Entrance doorRef={door} wallMap={wallMap} />
       <Dust pointsRef={dustPoints} positions={dust} />
-      <Winter snowRef={snowPoints} flakes={flakes} />
+      <Winter snowRef={snowPoints} flakes={flakes} auroraRef={aurora} santaRef={santa} />
 
       {/* side walls, ceiling and floor */}
       {[-5, 5].map((x) => (
