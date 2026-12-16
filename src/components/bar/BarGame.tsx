@@ -131,7 +131,7 @@ export function BarGame() {
 
   const onReady = useCallback(() => setReady(true), []);
   const onSeated = useCallback(() => setPhase((p) => (p === "entering" ? "greeting" : p)), []);
-  const onThud = useCallback((strong: boolean) => audio.thud(strong), []);
+  const onThud = useCallback((strong: boolean) => audio.land(strong ? "slam" : "clink"), []);
   const seconds = Math.ceil(remaining);
   const urgent = remaining <= 5;
   const woozy = sway > 0.05 && !reducedMotion;
