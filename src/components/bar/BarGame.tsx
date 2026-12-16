@@ -49,6 +49,7 @@ export function BarGame() {
   const inputRef = useRef<HTMLInputElement>(null);
   const inputCardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const nextMobileRef = useRef<HTMLButtonElement>(null);
   const beginRef = useRef<HTMLButtonElement>(null);
 
   const viewport = useVisualViewport();
@@ -126,7 +127,11 @@ export function BarGame() {
   }, [phase, round]);
 
   useEffect(() => {
-    if (phase === "serving") nextRef.current?.focus();
+    if (phase === "serving") {
+      // Only one of the two buttons is visible at a time.
+      const visible = [nextRef.current, nextMobileRef.current].find((b) => b && b.offsetParent);
+      visible?.focus();
+    }
     if (phase === "greeting") beginRef.current?.focus();
   }, [phase]);
 
@@ -342,53 +347,76 @@ export function BarGame() {
       ) : null}
 
       {phase === "serving" && last ? (
-        <section
-          className="absolute inset-x-0 top-20 flex justify-center px-4 print:hidden lg:top-24 lg:justify-end lg:px-8"
-          aria-live="polite"
-        >
-          <div className="hud-card w-full max-w-xl animate-in fade-in slide-in-from-top-2 p-5 duration-300 lg:max-w-sm">
-            <p className="font-display text-xl italic leading-snug text-foreground">
-              ”{last.comment}”
-            </p>
-            <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
-              – {bartender.name}
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4">
-              <div>
-                <p className="hud-label">Vastauksesi</p>
-                <p className="truncate text-base">
-                  {last.match ? last.match.name : last.input || "(ei vastausta)"}
-                </p>
-                <p className="mt-2 hud-label">Harvinaisuus</p>
-                <p className="font-mono text-2xl text-primary" data-testid="rarity">
-                  {last.match ? `${last.match.rarity} %` : "–"}
-                </p>
-                <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
-                  <div
-                    className="h-full rounded-full bg-primary transition-[width] duration-700"
-                    style={{ width: `${Math.min(100, ((last.match?.rarity ?? 0) / 80) * 100)}%` }}
-                  />
+        <>
+          {/* On a phone the card stays small and the button sits at the bottom, so the
+              counter, the drink and the effects stay in view. */}
+          <section
+            className="absolute inset-x-0 top-20 flex justify-center px-3 print:hidden lg:top-24 lg:justify-end lg:px-8"
+            aria-live="polite"
+          >
+            <div className="hud-card w-full max-w-xl animate-in fade-in slide-in-from-top-2 p-3.5 duration-300 sm:p-5 lg:max-w-sm">
+              <p className="font-display text-base italic leading-snug text-foreground sm:text-xl">
+                ”{last.comment}”
+              </p>
+              <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground sm:mt-1 sm:text-[11px]">
+                – {bartender.name}
+              </p>
+              <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-border pt-2.5 sm:mt-4 sm:gap-3 sm:pt-4">
+                <div className="min-w-0">
+                  <p className="hud-label">Vastauksesi</p>
+                  <p className="truncate text-sm sm:text-base">
+                    {last.match ? last.match.name : last.input || "(ei vastausta)"}
+                  </p>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {last.match ? rarityLabel(last.match.rarity) : "Aika loppui"}
-                </p>
+                <div className="min-w-0">
+                  <p className="hud-label">Tiskille liukuu</p>
+                  <p className="truncate text-sm sm:text-base">
+                    {last.drink.name}, {last.drink.serving}
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="hud-label">Harvinaisuus</p>
+                  <p className="font-mono text-xl text-primary sm:text-2xl" data-testid="rarity">
+                    {last.match ? `${last.match.rarity} %` : "–"}
+                  </p>
+                  <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width] duration-700"
+                      style={{ width: `${Math.min(100, ((last.match?.rarity ?? 0) / 80) * 100)}%` }}
+                    />
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {last.match ? rarityLabel(last.match.rarity) : "Aika loppui"}
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="hud-label">Vahvuus</p>
+                  <p className="font-mono text-xl text-primary sm:text-2xl" data-testid="abv">
+                    {abvLabel(last.drink.abv)}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="hud-label">Tiskille liukuu</p>
-                <p className="truncate text-base">
-                  {last.drink.name}, {last.drink.serving}
-                </p>
-                <p className="mt-2 hud-label">Vahvuus</p>
-                <p className="font-mono text-2xl text-primary" data-testid="abv">
-                  {abvLabel(last.drink.abv)}
-                </p>
-              </div>
+              <button
+                ref={nextRef}
+                type="button"
+                onClick={next}
+                className="hud-button mt-4 hidden w-full lg:block"
+              >
+                {results.length >= ROUNDS ? "Lasku, kiitos" : "Seuraava kierros"}
+              </button>
             </div>
-            <button ref={nextRef} type="button" onClick={next} className="hud-button mt-5 w-full">
+          </section>
+          <div className="absolute inset-x-0 bottom-0 flex justify-center px-4 pb-14 print:hidden lg:hidden">
+            <button
+              ref={nextMobileRef}
+              type="button"
+              onClick={next}
+              className="hud-button w-full max-w-xl shadow-lg"
+            >
               {results.length >= ROUNDS ? "Lasku, kiitos" : "Seuraava kierros"}
             </button>
           </div>
-        </section>
+        </>
       ) : null}
 
       {phase === "receipt" ? (

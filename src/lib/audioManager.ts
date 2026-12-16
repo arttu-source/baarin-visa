@@ -61,6 +61,9 @@ export class AudioManager {
   private musicStarted = false;
   private synthTimer: number | null = null;
   private voiceEl: HTMLAudioElement | null = null;
+  private musicEl: HTMLAudioElement | null = null;
+  private ambienceTimer: number | null = null;
+  private onVisibility: (() => void) | null = null;
   private nextBeat = 0;
   private beat = 0;
   private wave = 0;
@@ -127,10 +130,11 @@ export class AudioManager {
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
 
-    document.addEventListener("visibilitychange", () => {
+    this.onVisibility = () => {
       if (document.hidden) void ctx.suspend().catch(() => undefined);
       else void ctx.resume().catch(() => undefined);
-    });
+    };
+    document.addEventListener("visibilitychange", this.onVisibility);
 
     this.g = { ctx, master, music, synth: warm, voice, sfx, wobble, muffle, pan, analyser, noise };
     return this.g;
@@ -153,18 +157,24 @@ export class AudioManager {
   private playMusicFile(g: Graph) {
     const el = new Audio(SOUND_DIR + MUSIC_FILE);
     el.loop = true;
-    el.addEventListener("error", () => this.startSynth(), { once: true });
+    this.musicEl = el;
+    // Fall back to the synth only if the file never started: one song at a time.
+    const fallback = () => {
+      if (this.musicEl === el) this.musicEl = null;
+      this.startSynth();
+    };
+    el.addEventListener("error", fallback, { once: true });
     try {
       g.ctx.createMediaElementSource(el).connect(g.music);
-      el.play().catch(() => this.startSynth());
+      el.play().catch(fallback);
     } catch {
-      this.startSynth();
+      fallback();
     }
   }
 
   private startSynth() {
     const g = this.g;
-    if (!g || this.synthTimer !== null) return;
+    if (!g || this.synthTimer !== null || this.musicEl) return;
     this.nextBeat = g.ctx.currentTime + 0.1;
     this.beat = 0;
     this.synthTimer = window.setInterval(() => this.schedule(), 120);
@@ -281,7 +291,8 @@ export class AudioManager {
     src.start();
     swell.start();
     this.nextClink = g.ctx.currentTime + 5;
-    window.setInterval(() => {
+    if (this.ambienceTimer !== null) window.clearInterval(this.ambienceTimer);
+    this.ambienceTimer = window.setInterval(() => {
       if (g.ctx.state !== "running" || g.ctx.currentTime < this.nextClink) return;
       const t = g.ctx.currentTime + 0.05;
       const pitch = 2700 + Math.random() * 1100;
@@ -432,6 +443,27 @@ export class AudioManager {
     }
   }
 
+  /**
+   * Stops everything this mixer started. A hot reload creates a new mixer, and without
+   * this the old one would keep playing its own music next to the new one.
+   */
+  dispose() {
+    if (this.synthTimer !== null) window.clearInterval(this.synthTimer);
+    if (this.ambienceTimer !== null) window.clearInterval(this.ambienceTimer);
+    this.synthTimer = null;
+    this.ambienceTimer = null;
+    this.musicEl?.pause();
+    this.voiceEl?.pause();
+    this.musicEl = null;
+    this.voiceEl = null;
+    if (this.onVisibility) document.removeEventListener("visibilitychange", this.onVisibility);
+    this.onVisibility = null;
+    const g = this.g;
+    this.g = null;
+    this.musicStarted = false;
+    if (g) void g.ctx.close().catch(() => undefined);
+  }
+
   setEnabled(on: boolean) {
     this.enabled = on;
     const g = this.g;
@@ -450,4 +482,9 @@ export class AudioManager {
   }
 }
 
+// Keep exactly one mixer alive, even when the module is reloaded while the page is open.
+const REGISTRY = "__promiljoonaAudio";
+const registry = globalThis as unknown as Record<string, AudioManager | undefined>;
+registry[REGISTRY]?.dispose?.();
 export const audio = new AudioManager();
+registry[REGISTRY] = audio;
