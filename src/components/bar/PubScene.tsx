@@ -8,6 +8,7 @@ import { CounterDecor, DOOR_Z, Dust, Entrance, Furniture, HangingGlasses, NeonSi
 import { DrinkModel } from "./Drinks";
 import { Counter, Lamp, Shelves } from "./Room";
 import { COUNTER_TOP, Flat, makeWoodTexture } from "./parts";
+import { SNOW_FLAKES, Winter } from "./Winter";
 import { Jukebox, PoolTable, Pictures, REGULARS, Regular, SPARKS, Sparks } from "./Tavern";
 
 // Layout (metres). The player ends up seated at +z looking toward -z.
@@ -87,6 +88,16 @@ function World(props: PubSceneProps) {
   const door = useRef<THREE.Group>(null);
   const neon = useRef<THREE.PointLight>(null);
   const dustPoints = useRef<THREE.Points>(null);
+  const snowPoints = useRef<THREE.Points>(null);
+  const flakes = useMemo(() => {
+    const a = new Float32Array(SNOW_FLAKES * 3);
+    for (let i = 0; i < SNOW_FLAKES; i++) {
+      a[i * 3] = -6 + (((i * 73) % 100) / 100) * 12;
+      a[i * 3 + 1] = 0.9 + (((i * 37) % 100) / 100) * 6;
+      a[i * 3 + 2] = -2.6 - (((i * 59) % 100) / 100) * 11;
+    }
+    return a;
+  }, []);
   const jukeLight = useRef<THREE.PointLight>(null);
   const jukeBars = useRef<THREE.Group>(null);
   const cheerLight = useRef<THREE.PointLight>(null);
@@ -221,6 +232,18 @@ function World(props: PubSceneProps) {
         if (y > 3.3) y = 0.4;
         attr.setY(i, y);
         attr.setX(i, attr.getX(i) + Math.sin(s.time * 0.4 + i) * dt * 0.012);
+      }
+      attr.needsUpdate = true;
+    }
+
+    // Snow falling outside the window.
+    if (snowPoints.current && !reducedMotion) {
+      const attr = snowPoints.current.geometry.getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < SNOW_FLAKES; i++) {
+        let y = attr.getY(i) - dt * (0.45 + (i % 7) * 0.09);
+        if (y < 0.9) y = 6.9;
+        attr.setY(i, y);
+        attr.setX(i, attr.getX(i) + Math.sin(s.time * 0.7 + i) * dt * 0.18);
       }
       attr.needsUpdate = true;
     }
@@ -364,6 +387,7 @@ function World(props: PubSceneProps) {
       />
       <Entrance doorRef={door} wallMap={wallMap} />
       <Dust pointsRef={dustPoints} positions={dust} />
+      <Winter snowRef={snowPoints} flakes={flakes} />
 
       {/* side walls, ceiling and floor */}
       {[-5, 5].map((x) => (
