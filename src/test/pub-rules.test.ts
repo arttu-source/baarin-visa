@@ -6,8 +6,10 @@ import {
   ROUNDS,
   drinkForRarity,
   isStrong,
+  isRefused,
   judge,
   promille,
+  refusalLine,
   pureAlcoholCl,
   shareText,
   shuffledCategories,
@@ -119,6 +121,31 @@ describe("bartender of the day", () => {
     const monday = bartenderForDay(1);
     const result = await judge(category("kunta"), "Sottunga", false, monday, 0);
     expect(monday.lines.pirtu).toContain(result.comment);
+  });
+});
+
+describe("refusing unknown answers", () => {
+  it("turns away an answer outside the dictionary while time remains", async () => {
+    const host = bartenderForDay(0);
+    const unknown = await judge(category("kunta"), "Hobittila", false, host, 0);
+    expect(isRefused(unknown)).toBe(true);
+    const empty = await judge(category("kunta"), "  ", false, host, 0);
+    expect(isRefused(empty)).toBe(true);
+  });
+
+  it("accepts known answers, and serves water when time runs out", async () => {
+    const host = bartenderForDay(0);
+    expect(isRefused(await judge(category("kunta"), "Helsinki", false, host, 0))).toBe(false);
+    const late = await judge(category("kunta"), "Hobittila", true, host, 0);
+    expect(isRefused(late)).toBe(false);
+    expect(late.drink.kind).toBe("vesi");
+  });
+
+  it("gives every bartender refusal lines in their own voice", () => {
+    for (const b of BARTENDERS) {
+      expect(b.lines.refuse.length).toBeGreaterThan(0);
+      expect(b.lines.refuse).toContain(refusalLine(b, 0.99));
+    }
   });
 });
 

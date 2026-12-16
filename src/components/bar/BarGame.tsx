@@ -15,9 +15,11 @@ import {
   ROUND_SECONDS,
   abvLabel,
   fi,
+  isRefused,
   isStrong,
   judge,
   promille,
+  refusalLine,
   shuffledCategories,
   swayAmount,
   type RoundResult,
@@ -39,9 +41,11 @@ export function BarGame() {
   const [ready, setReady] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
+  const [refusal, setRefusal] = useState<{ text: string; n: number } | null>(null);
   const answerRef = useRef("");
   const judging = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputCardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const beginRef = useRef<HTMLButtonElement>(null);
 
@@ -65,6 +69,25 @@ export function BarGame() {
       judging.current = true;
       try {
         const result = await judge(category, answerRef.current, timedOut, bartender, Math.random());
+        if (isRefused(result)) {
+          // Nothing is served: the clock keeps running and the player tries again.
+          setRefusal((prev) => ({
+            text: refusalLine(bartender, Math.random()),
+            n: (prev?.n ?? 0) + 1,
+          }));
+          setAnswer("");
+          answerRef.current = "";
+          audio.refuse();
+          if (!reducedMotion) {
+            inputCardRef.current?.animate(
+              [0, -9, 8, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+              { duration: 400, easing: "ease-in-out" },
+            );
+          }
+          inputRef.current?.focus();
+          return;
+        }
+        setRefusal(null);
         setResults((prev) => [...prev, result]);
         setPhase("serving");
         void audio.playVoice(`${bartender.day}_${result.drink.kind}`);
@@ -72,7 +95,7 @@ export function BarGame() {
         judging.current = false;
       }
     },
-    [category, bartender],
+    [category, bartender, reducedMotion],
   );
 
   // The countdown must not restart when `submit` changes (e.g. the bartender is switched),
@@ -85,6 +108,7 @@ export function BarGame() {
     if (phase !== "asking") return;
     const deadline = Date.now() + ROUND_SECONDS * 1000;
     setRemaining(ROUND_SECONDS);
+    setRefusal(null);
     inputRef.current?.focus();
     const timer = window.setInterval(() => {
       const left = Math.max(0, (deadline - Date.now()) / 1000);
@@ -230,6 +254,16 @@ export function BarGame() {
               <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
                 {category.prompt}
               </h2>
+              {refusal ? (
+                <p
+                  key={refusal.n}
+                  role="alert"
+                  data-testid="refusal"
+                  className="refusal-note mt-3 rounded-md border border-destructive/60 bg-destructive/15 px-3 py-2 font-display text-base italic text-foreground"
+                >
+                  ”{refusal.text}”
+                </p>
+              ) : null}
               <div className="mt-3 flex items-center gap-3">
                 <div
                   className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
@@ -253,7 +287,7 @@ export function BarGame() {
             onSubmit={onSubmit}
             className="absolute inset-x-0 bottom-0 flex justify-center px-4 pb-14 pt-4 print:hidden"
           >
-            <div className="hud-card flex w-full max-w-xl gap-2 p-2">
+            <div ref={inputCardRef} className="hud-card flex w-full max-w-xl gap-2 p-2">
               <input
                 ref={inputRef}
                 value={answer}

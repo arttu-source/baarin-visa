@@ -384,6 +384,16 @@ export class AudioManager {
     this.impact(g, kind, g.ctx.currentTime);
   }
 
+  /** A dull, falling "no": the bartender turns an unknown answer away. */
+  refuse() {
+    const g = this.g;
+    if (!g || g.ctx.state !== "running") return;
+    const t = g.ctx.currentTime;
+    this.tone(g, "sawtooth", 190, t, 0.16, 0.07, g.sfx, 0.005, 140);
+    this.tone(g, "sawtooth", 140, t + 0.17, 0.26, 0.07, g.sfx, 0.005, 90);
+    this.tone(g, "square", 95, t, 0.4, 0.04, g.sfx, 0.01, 70);
+  }
+
   /** Sleigh bells passing by: a shaken jingle that swells and fades over `seconds`. */
   sleighBells(seconds: number) {
     const g = this.g;

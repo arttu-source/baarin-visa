@@ -103,6 +103,14 @@ export interface RoundResult {
   timedOut: boolean;
 }
 
+/** An unrecognised answer given in time is turned away; the player may try again. */
+export const isRefused = (result: RoundResult) => !result.timedOut && result.match === null;
+
+export function refusalLine(bartender: Bartender, pick: number): string {
+  const pool = bartender.lines.refuse;
+  return pool[Math.floor(pick * pool.length) % pool.length] ?? "";
+}
+
 export async function judge(
   category: Category,
   input: string,

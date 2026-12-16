@@ -1,5 +1,5 @@
 // The seven parody bartenders, one per weekday (index = Date#getDay()).
-export type ReactionKey = "silent" | "wrong" | "vesi" | "mieto" | "keski" | "vahva" | "pirtu";
+export type ReactionKey = "silent" | "refuse" | "wrong" | "vesi" | "mieto" | "keski" | "vahva" | "pirtu";
 
 export interface BartenderLook {
   skin: string;
@@ -46,6 +46,10 @@ export const BARTENDERS: Bartender[] = [
         "Hiljaisuus. Parasta dialogia, mitä olen tänään kuullut.",
         "Et sanonut mitään. Niin teen minäkin yleensä.",
       ],
+      refuse: [
+        "Tuota ei tunneta. Yritä uudelleen, aikaa on vielä.",
+        "Ei. En tarjoa mitään tuollaiselle. Sano jotain oikeaa.",
+      ],
       wrong: [
         "Väärin. Niin kuin useimmat asiat tässä maassa.",
         "Tuota ei ole käsikirjoituksessa. Vettä.",
@@ -87,6 +91,10 @@ export const BARTENDERS: Bartender[] = [
       silent: [
         "No answer? Engine ei startannut ollenkaan.",
         "Aika loppui. In rally, jos epäröi, on jo ojassa.",
+      ],
+      refuse: [
+        "Hä? Tuota ei ole pacenotesissa. Try again!",
+        "No no no, tää ei oo mikään vastaus. Uusiks vaan!",
       ],
       wrong: [
         "Tää meni nyt vähän niinku metsään. Water for you.",
@@ -135,6 +143,10 @@ export const BARTENDERS: Bartender[] = [
         "Hiljaisuutesi oli päivän kaunein runo. Silti vain vettä.",
         "Sanaton. Ymmärrän. Minäkin jätin gradun kesken.",
       ],
+      refuse: [
+        "En tunne tuota säettä. Kirjoita uudestaan, rakas.",
+        "Tuo ei ole sana, jonka voisin ammentaa lasiin. Yritä taas.",
+      ],
       wrong: [
         "Väärin, mutta rohkeasti väärin. Vettä, kyynelten sisarta.",
         "Ei osunut. Maailma ei ole valmis sinulle. Eikä tämä lista.",
@@ -174,6 +186,10 @@ export const BARTENDERS: Bartender[] = [
         "Hiljaista kuin lavatansseissa nykyään.",
         "Et sanonut mitään. Niin teki levy-yhtiökin vuonna -84.",
       ],
+      refuse: [
+        "Ei kulta, tuota ei löydy repertuaarista. Laula uudestaan.",
+        "En tunne tuota kappaletta. Kokeile toista.",
+      ],
       wrong: ["Ei mennyt nuotilleen, kultaseni. Vettä.", "Väärä sävellaji. Otetaan vettä ja uusi alku."],
       vesi: [
         "Tuo on kuin listaykkönen: kaikki tuntevat sen. Vettä.",
@@ -208,6 +224,10 @@ export const BARTENDERS: Bartender[] = [
     },
     lines: {
       silent: ["Jäit puomille istumaan.", "Ei lähtenyt. Tuuli oli varmaan takana."],
+      refuse: [
+        "Ei kelpaa. Takaisin hyppytorniin, uusi yritys.",
+        "Hylätty hyppy. Yritä uudelleen.",
+      ],
       wrong: ["Kaatui alastuloon. Vettä.", "Se on fifty-sixty. Nyt ei osunut."],
       vesi: ["Normaalimäen vastaus. Vettä.", "K-pisteelle ei riitä. Vesi on."],
       mieto: ["Ihan siisti hyppy. Ei pitkä.", "Kelpaa karsintaan."],
@@ -238,6 +258,10 @@ export const BARTENDERS: Bartender[] = [
       silent: [
         "Ei vastausta? Ei se mitään, tyhjästäkin on tehty miljoonia!",
         "Hiljaista! Laitetaan tähän vettä ja ilotulitus!",
+      ],
+      refuse: [
+        "Eipä löydy hyllyltä! Kokeile jotain muuta, kello käy!",
+        "Tuota ei myydä täällä. Uusi tarjous, kiitos!",
       ],
       wrong: [
         "Väärin meni, mutta asenne on timanttia! Vettä kaupan päälle!",
@@ -271,6 +295,10 @@ export const BARTENDERS: Bartender[] = [
       silent: [
         "Vastausta ei saatu lähetysaikaan mennessä.",
         "Yhteys asiakkaaseen katkesi. Palaamme asiaan veden merkeissä.",
+      ],
+      refuse: [
+        "Vastausta ei tunnisteta. Pyydämme tarkentamaan.",
+        "Tieto ei vahvistunut. Yrittäkää uudelleen.",
       ],
       wrong: [
         "Tiedot eivät pidä paikkaansa. Oikaisu: vettä.",
