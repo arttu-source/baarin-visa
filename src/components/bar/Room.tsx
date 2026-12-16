@@ -4,9 +4,22 @@ import * as THREE from "three";
 import { COUNTER_TOP, Flat } from "./parts";
 
 const BOTTLE_COLORS = [
-  "#3f8f4f", "#c9882b", "#a8322d", "#2f6f9f", "#e3d9b8", "#6b3a8a",
-  "#d9a441", "#1f5f58", "#b8552f", "#8fb6c9", "#3a2a22", "#c2456b",
+  "#3f8f4f",
+  "#c9882b",
+  "#a8322d",
+  "#2f6f9f",
+  "#e3d9b8",
+  "#6b3a8a",
+  "#d9a441",
+  "#1f5f58",
+  "#b8552f",
+  "#8fb6c9",
+  "#3a2a22",
+  "#c2456b",
 ];
+
+// Window opening in the back wall, behind the bartender (shared with Winter.tsx).
+export const WINDOW = { halfW: 1.5, bottom: 1.15, top: 2.6 };
 
 export function Shelves({ wallMap }: { wallMap: THREE.Texture }) {
   const bottles = useMemo(() => {
@@ -16,8 +29,10 @@ export function Shelves({ wallMap }: { wallMap: THREE.Texture }) {
       for (let i = 0; i < 15; i++) {
         const n = row * 15 + i;
         if ((n * 7) % 11 === 0) continue; // gaps
+        const x = -2.1 + i * 0.3 + (((n * 13) % 5) - 2) * 0.012;
+        if (Math.abs(x) < WINDOW.halfW + 0.1) continue; // the window
         list.push({
-          x: -2.1 + i * 0.3 + (((n * 13) % 5) - 2) * 0.012,
+          x,
           y,
           h: 0.2 + ((n * 5) % 4) * 0.035,
           r: 0.045 + ((n * 3) % 3) * 0.008,
@@ -31,20 +46,34 @@ export function Shelves({ wallMap }: { wallMap: THREE.Texture }) {
   return (
     <group position={[0, 0, -1.62]}>
       {/* back wall */}
-      <mesh position={[0, 2, -0.28]}>
-        <boxGeometry args={[10, 4.4, 0.1]} />
+      {[-1, 1].map((d) => (
+        <mesh key={d} position={[d * ((5 + WINDOW.halfW) / 2), 2, -0.28]}>
+          <boxGeometry args={[5 - WINDOW.halfW, 4.4, 0.1]} />
+          <Flat color="#6b4630" map={wallMap} />
+        </mesh>
+      ))}
+      <mesh position={[0, WINDOW.bottom / 2 - 0.1, -0.28]}>
+        <boxGeometry args={[WINDOW.halfW * 2, WINDOW.bottom + 0.2, 0.1]} />
         <Flat color="#6b4630" map={wallMap} />
       </mesh>
-      {/* shelf unit */}
-      <mesh position={[0, 1.75, -0.19]}>
-        <boxGeometry args={[4.9, 1.75, 0.06]} />
-        <Flat color="#2c1a12" />
+      <mesh position={[0, (WINDOW.top + 4.2) / 2, -0.28]}>
+        <boxGeometry args={[WINDOW.halfW * 2, 4.2 - WINDOW.top, 0.1]} />
+        <Flat color="#6b4630" map={wallMap} />
       </mesh>
-      {[1.27, 1.75, 2.23].map((y) => (
-        <mesh key={y} position={[0, y, 0]}>
-          <boxGeometry args={[4.9, 0.05, 0.34]} />
-          <Flat color="#8a5a34" />
-        </mesh>
+      {/* shelf unit, split around the window */}
+      {[-1, 1].map((d) => (
+        <group key={d}>
+          <mesh position={[d * ((2.45 + WINDOW.halfW) / 2), 1.75, -0.19]}>
+            <boxGeometry args={[2.45 - WINDOW.halfW, 1.75, 0.06]} />
+            <Flat color="#2c1a12" />
+          </mesh>
+          {[1.27, 1.75, 2.23].map((y) => (
+            <mesh key={y} position={[d * ((2.45 + WINDOW.halfW) / 2), y, 0]}>
+              <boxGeometry args={[2.45 - WINDOW.halfW, 0.05, 0.34]} />
+              <Flat color="#8a5a34" />
+            </mesh>
+          ))}
+        </group>
       ))}
       {[-2.45, 2.45].map((x) => (
         <mesh key={x} position={[x, 1.75, 0]}>
@@ -131,7 +160,13 @@ export function Lamp({ x }: { x: number }) {
         <sphereGeometry args={[0.05, 6, 4]} />
         <meshBasicMaterial color="#ffd9a0" />
       </mesh>
-      <pointLight color="#ffc888" intensity={4.2} distance={6} decay={1.6} position={[0, -0.1, 0]} />
+      <pointLight
+        color="#ffc888"
+        intensity={4.2}
+        distance={6}
+        decay={1.6}
+        position={[0, -0.1, 0]}
+      />
     </group>
   );
 }

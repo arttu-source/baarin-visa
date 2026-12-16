@@ -384,6 +384,26 @@ export class AudioManager {
     this.impact(g, kind, g.ctx.currentTime);
   }
 
+  /** Sleigh bells passing by: a shaken jingle that swells and fades over `seconds`. */
+  sleighBells(seconds: number) {
+    const g = this.g;
+    if (!g || g.ctx.state !== "running") return;
+    const t = g.ctx.currentTime;
+    const pitches = [3136, 3520, 3951, 4699, 5274];
+    const shakes = Math.floor(seconds * 9);
+    for (let i = 0; i < shakes; i++) {
+      const progress = i / shakes;
+      const swell = Math.sin(Math.PI * progress) ** 1.5;
+      const at = t + progress * seconds + (i % 3) * 0.018;
+      for (let k = 0; k < 3; k++) {
+        const base = pitches[(i * 3 + k * 2) % pitches.length] ?? 3520;
+        const level = 0.045 * swell * (k === 0 ? 1 : 0.6);
+        this.tone(g, "sine", base, at + k * 0.012, 0.22, level, g.sfx, 0.002);
+        this.tone(g, "sine", base * 2.76, at + k * 0.012, 0.12, level * 0.4, g.sfx, 0.002);
+      }
+    }
+  }
+
   /** Drinking: gulps, the empty glass set back down, then an "ahh" after a strong one. */
   drink(options: { strong: boolean; fizzy: boolean }) {
     const g = this.g;
