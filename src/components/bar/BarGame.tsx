@@ -184,18 +184,6 @@ export function BarGame() {
             <p className="font-mono text-xs text-muted-foreground">
               Kierros {Math.min(ROUNDS, phase === "serving" ? round : round + 1)}/{ROUNDS}
             </p>
-            <div className="mt-1.5 flex gap-1.5" aria-hidden>
-              {Array.from({ length: ROUNDS }, (_, i) => {
-                const done = i < results.length;
-                const current = i === (phase === "serving" ? round - 1 : round);
-                return (
-                  <span
-                    key={i}
-                    className={`h-1.5 w-5 rounded-full ${done ? "bg-primary" : "bg-muted"} ${current && !done ? "animate-pulse ring-1 ring-primary" : ""}`}
-                  />
-                );
-              })}
-            </div>
           </div>
           <div className="shrink-0 text-right">
             <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
@@ -239,9 +227,6 @@ export function BarGame() {
               <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
                 {bartender.name} kysyy
               </p>
-              <p className="mt-1 inline-block rounded-full border border-border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-primary">
-                Kysymys {round + 1}/{ROUNDS}
-              </p>
               <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
                 {category.prompt}
               </h2>
@@ -277,12 +262,12 @@ export function BarGame() {
                   answerRef.current = e.target.value;
                 }}
                 aria-label="Vastauksesi"
-                placeholder="Kirjoita vastaus ja paina Enter…"
+                placeholder="Kirjoita vastaus…"
                 autoComplete="off"
                 autoCapitalize="off"
                 spellCheck={false}
                 maxLength={60}
-                className="min-w-0 flex-1 rounded-md bg-transparent px-3 py-2 text-base sm:text-lg text-foreground placeholder:text-muted-foreground focus:outline-hidden"
+                className="min-w-0 flex-1 rounded-md bg-transparent px-3 py-2 text-lg text-foreground placeholder:text-muted-foreground focus:outline-hidden"
               />
               <button type="submit" className="hud-button shrink-0">
                 Vastaa
@@ -297,7 +282,7 @@ export function BarGame() {
           className="absolute inset-x-0 top-20 flex justify-center px-4 print:hidden lg:top-24 lg:justify-end lg:px-8"
           aria-live="polite"
         >
-          <div className="hud-card w-full max-w-xl animate-in fade-in slide-in-from-top-2 p-5 duration-300 lg:max-w-sm">
+          <div className="hud-card w-full max-w-xl p-5 lg:max-w-sm">
             <p className="font-display text-xl italic leading-snug text-foreground">
               ”{last.comment}”
             </p>
@@ -314,12 +299,6 @@ export function BarGame() {
                 <p className="font-mono text-2xl text-primary" data-testid="rarity">
                   {last.match ? `${last.match.rarity} %` : "–"}
                 </p>
-                <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
-                  <div
-                    className="h-full rounded-full bg-primary transition-[width] duration-700"
-                    style={{ width: `${Math.min(100, ((last.match?.rarity ?? 0) / 80) * 100)}%` }}
-                  />
-                </div>
               </div>
               <div>
                 <p className="hud-label">Tiskille liukuu</p>

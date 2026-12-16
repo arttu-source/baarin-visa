@@ -81,10 +81,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Tiskivisa" },
+      { title: "Lähiöbaarin tietovisa" },
       { name: "description", content: "Suomalainen tietovisa lähiöbaarin tiskillä: harvinainen vastaus, vahvempi juoma." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Tiskivisa" },
+      { property: "og:title", content: "Lähiöbaarin tietovisa" },
       { property: "og:description", content: "Suomalainen tietovisa lähiöbaarin tiskillä: harvinainen vastaus, vahvempi juoma." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -4,7 +4,7 @@ import { CATEGORIES, type Category } from "@/data/questions";
 import { evaluateAnswer, type AnswerEvaluator, type Match } from "./answerEvaluator";
 
 export const BAR_NAME = "Pub Viimeinen Pisara";
-export const GAME_TITLE = "Tiskivisa";
+export const GAME_TITLE = "Lähiöbaarin tietovisa";
 
 export type DrinkKind =
   | "vesi"
