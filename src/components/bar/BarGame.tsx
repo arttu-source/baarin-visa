@@ -131,6 +131,7 @@ export function BarGame() {
 
   const onReady = useCallback(() => setReady(true), []);
   const onSeated = useCallback(() => setPhase((p) => (p === "entering" ? "greeting" : p)), []);
+  const onSleigh = useCallback(() => audio.sleighBells(3.8), []);
   const onThud = useCallback((strong: boolean) => audio.land(strong ? "slam" : "clink"), []);
   const seconds = Math.ceil(remaining);
   const urgent = remaining <= 5;
@@ -153,11 +154,13 @@ export function BarGame() {
           drinkOnCounter={phase === "serving"}
           strong={strongServe}
           good={last?.match != null}
+          rarity={last?.match?.rarity ?? 0}
           sway={sway}
           reducedMotion={reducedMotion}
           onReady={onReady}
           onSeated={onSeated}
           onThud={onThud}
+          onSleigh={onSleigh}
         />
       </div>
       <div className="pointer-events-none absolute inset-0 bg-vignette print:hidden" aria-hidden />

@@ -55,10 +55,11 @@ function makeAuroraTexture(seed: number) {
   const ctx = canvas.getContext("2d");
   if (ctx) {
     const grad = ctx.createLinearGradient(0, h, 0, 0);
-    grad.addColorStop(0, "rgba(90,255,170,1)");
-    grad.addColorStop(0.35, "rgba(60,220,200,0.75)");
-    grad.addColorStop(0.75, "rgba(140,100,255,0.35)");
-    grad.addColorStop(1, "rgba(140,100,255,0)");
+    // White: the material colour tints each curtain by how rare the answer was.
+    grad.addColorStop(0, "rgba(255,255,255,1)");
+    grad.addColorStop(0.35, "rgba(255,255,255,0.7)");
+    grad.addColorStop(0.75, "rgba(255,255,255,0.3)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = grad;
     for (let x = 0; x < w; x++) {
       const t = (x / w) * Math.PI * 2;

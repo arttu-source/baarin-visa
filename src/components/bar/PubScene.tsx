@@ -8,6 +8,7 @@ import { CounterDecor, DOOR_Z, Dust, Entrance, Furniture, HangingGlasses, NeonSi
 import { DrinkModel } from "./Drinks";
 import { Counter, Lamp, Shelves } from "./Room";
 import { COUNTER_TOP, Flat, makeWoodTexture } from "./parts";
+import { auroraPalette } from "./auroraPalette";
 import { SNOW_FLAKES, Winter } from "./Winter";
 import { Jukebox, PoolTable, Pictures, REGULARS, Regular, SPARKS, Sparks } from "./Tavern";
 
@@ -54,11 +55,15 @@ export interface PubSceneProps {
   strong: boolean;
   /** The last answer was recognised, so the bar cheers when the glass lands. */
   good: boolean;
+  /** Rarity (0–80) of the recognised answer; colours the aurora. */
+  rarity: number;
   sway: number;
   reducedMotion: boolean;
   onReady: () => void;
   onSeated: () => void;
   onThud: (strong: boolean) => void;
+  /** Santa's sleigh starts across the window. */
+  onSleigh: () => void;
 }
 
 const smooth = (x: number) => {
@@ -67,8 +72,9 @@ const smooth = (x: number) => {
 };
 
 function World(props: PubSceneProps) {
-  const { stage, look, serveId, drink, drinkOnCounter, strong, good, sway, reducedMotion } = props;
-  const { onReady, onSeated, onThud } = props;
+  const { stage, look, serveId, drink, drinkOnCounter, strong, good, rarity, sway, reducedMotion } =
+    props;
+  const { onReady, onSeated, onThud, onSleigh } = props;
   const wallMap = useMemo(() => makeWoodTexture("#5a3a27", "rgba(20,10,5,0.55)", 8, [4, 2]), []);
   const topMap = useMemo(() => makeWoodTexture("#9a7048", "rgba(40,20,8,0.4)", 4, [3, 1]), []);
   const floorMap = useMemo(() => makeWoodTexture("#4a3122", "rgba(10,5,2,0.6)", 8, [5, 7]), []);
@@ -123,6 +129,7 @@ function World(props: PubSceneProps) {
   const state = useRef({
     aurora: 0,
     auroraVis: 0,
+    auroraColors: auroraPalette(0).map((c) => new THREE.Color(c)),
     santa: -1,
     cheer: 0,
     sparkT: 99,
@@ -192,8 +199,12 @@ function World(props: PubSceneProps) {
           s.cheer = 1;
           s.sparkT = 0;
           s.aurora = 1;
+          s.auroraColors = auroraPalette(rarity).map((c) => new THREE.Color(c));
           // A rare answer (a strong drink) also brings Santa past the window.
-          if (s.strong && !reducedMotion) s.santa = 0;
+          if (s.strong && !reducedMotion) {
+            s.santa = 0;
+            onSleigh();
+          }
         }
       }
     }
@@ -266,6 +277,8 @@ function World(props: PubSceneProps) {
         const mesh = child as THREE.Mesh;
         const mat = mesh.material as THREE.MeshBasicMaterial;
         mesh.visible = auroraLevel > 0.01;
+        const tint = s.auroraColors[i];
+        if (tint) mat.color.lerp(tint, 1 - Math.exp(-5 * dt));
         mat.opacity = Math.min(0.55, auroraLevel * (0.7 - i * 0.15));
         if (!reducedMotion) {
           if (mat.map) mat.map.offset.x += dt * (0.012 + i * 0.008);
