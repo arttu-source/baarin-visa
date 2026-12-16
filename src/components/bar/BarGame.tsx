@@ -7,6 +7,7 @@ import {
   type FormEvent,
 } from "react";
 import { bartenderForDay } from "@/data/bartenders";
+import { useVisualViewport } from "@/hooks/use-visual-viewport";
 import type { Category } from "@/data/questions";
 import { audio } from "@/lib/audioManager";
 import {
@@ -49,6 +50,8 @@ export function BarGame() {
   const nextRef = useRef<HTMLButtonElement>(null);
   const beginRef = useRef<HTMLButtonElement>(null);
 
+  const viewport = useVisualViewport();
+  const keyboard = viewport?.keyboard ?? false;
   const bartender = bartenderForDay(day);
   const round = results.length;
   const category = categories[phase === "serving" ? round - 1 : round];
@@ -172,9 +175,21 @@ export function BarGame() {
       data-scene-ready={ready ? "" : undefined}
       data-phase={phase}
       data-bartender={bartender.id}
-      style={{ "--drunk": String(sway) } as CSSProperties}
+      data-keyboard={keyboard ? "" : undefined}
+      style={
+        {
+          "--drunk": String(sway),
+          // Follow the visible area so the question stays on screen above the keyboard.
+          ...(keyboard && viewport
+            ? { top: viewport.top, bottom: "auto", height: viewport.height }
+            : {}),
+        } as CSSProperties
+      }
     >
-      <div className={`absolute inset-0 print:hidden ${woozy ? "drunk-blur" : ""}`}>
+      <div
+        className={`absolute inset-0 print:hidden ${woozy ? "drunk-blur" : ""}`}
+        style={keyboard && viewport ? { bottom: "auto", height: viewport.fullHeight } : undefined}
+      >
         <PubScene
           stage={phase === "intro" ? "door" : "inside"}
           look={bartender.look}
@@ -201,7 +216,7 @@ export function BarGame() {
       ) : null}
 
       {/* status bar */}
-      {phase === "asking" || phase === "serving" ? (
+      {(phase === "asking" || phase === "serving") && !keyboard ? (
         <header className="absolute inset-x-0 top-0 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 p-4 text-sm print:hidden sm:p-6">
           <div className="min-w-0">
             <p className="truncate font-display text-base text-primary">{BAR_NAME}</p>
@@ -246,7 +261,9 @@ export function BarGame() {
 
       {phase === "asking" && category ? (
         <>
-          <section className="absolute inset-x-0 top-20 flex justify-center px-4 print:hidden sm:top-8">
+          <section
+            className={`absolute inset-x-0 flex justify-center px-4 print:hidden sm:top-8 ${keyboard ? "top-2" : "top-20"}`}
+          >
             <div className="hud-card w-full max-w-xl px-6 py-4 text-center">
               <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
                 {bartender.name} kysyy
@@ -285,7 +302,7 @@ export function BarGame() {
           </section>
           <form
             onSubmit={onSubmit}
-            className="absolute inset-x-0 bottom-0 flex justify-center px-4 pb-14 pt-4 print:hidden"
+            className={`absolute inset-x-0 bottom-0 flex justify-center px-4 pt-4 print:hidden ${keyboard ? "pb-2" : "pb-14"}`}
           >
             <div ref={inputCardRef} className="hud-card flex w-full max-w-xl gap-2 p-2">
               <input
@@ -356,7 +373,9 @@ export function BarGame() {
         <Receipt results={results} bartender={bartender} onRestart={begin} />
       ) : null}
 
-      <div className="absolute bottom-2 left-2 z-20 flex gap-2 print:hidden">
+      <div
+        className={`absolute bottom-2 left-2 z-20 flex gap-2 print:hidden ${keyboard ? "hidden" : ""}`}
+      >
         <button type="button" onClick={toggleSound} aria-pressed={soundOn} className="hud-chip">
           {soundOn ? "Äänet päällä" : "Äänet pois"}
         </button>

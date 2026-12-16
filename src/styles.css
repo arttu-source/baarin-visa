@@ -156,7 +156,14 @@
     border-color: var(--color-border);
   }
 
+  html,
   body {
+    /* Stop a pull-down gesture from reloading the page by accident. */
+    overscroll-behavior: none;
+  }
+
+  body {
+    touch-action: manipulation;
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
@@ -187,6 +194,7 @@
   background-color: var(--color-primary);
   color: var(--color-primary-foreground);
   padding: 0.65rem 1.25rem;
+  min-height: 2.75rem;
   font-weight: 600;
   transition: filter 150ms;
   &:hover {
@@ -241,6 +249,10 @@
   background-color: oklch(0.17 0.025 50 / 82%);
   color: var(--color-muted-foreground);
   padding: 0.3rem 0.6rem;
+  @media (pointer: coarse) {
+    min-height: 2.5rem;
+    padding-inline: 0.85rem;
+  }
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   letter-spacing: 0.08em;
