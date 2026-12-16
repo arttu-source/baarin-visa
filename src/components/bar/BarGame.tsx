@@ -75,6 +75,11 @@ export function BarGame() {
     [category, bartender],
   );
 
+  // The countdown must not restart when `submit` changes (e.g. the bartender is switched),
+  // so the timer reads the latest `submit` from a ref.
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+
   // Countdown for the current question.
   useEffect(() => {
     if (phase !== "asking") return;
@@ -86,11 +91,11 @@ export function BarGame() {
       setRemaining(left);
       if (left <= 0) {
         window.clearInterval(timer);
-        void submit(true);
+        void submitRef.current(true);
       }
     }, 200);
     return () => window.clearInterval(timer);
-  }, [phase, round, submit]);
+  }, [phase, round]);
 
   useEffect(() => {
     if (phase === "serving") nextRef.current?.focus();

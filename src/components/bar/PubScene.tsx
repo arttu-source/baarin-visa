@@ -10,7 +10,17 @@ import { Counter, Lamp, Shelves } from "./Room";
 import { COUNTER_TOP, Flat, makeWoodTexture } from "./parts";
 import { auroraPalette } from "./auroraPalette";
 import { SNOW_FLAKES, Winter } from "./Winter";
-import { Jukebox, PoolTable, Pictures, REGULARS, Regular, SPARKS, Sparks } from "./Tavern";
+import {
+  ARM_RAISED,
+  ARM_REST,
+  Jukebox,
+  PoolTable,
+  Pictures,
+  REGULARS,
+  Regular,
+  SPARKS,
+  Sparks,
+} from "./Tavern";
 
 // Layout (metres). The player ends up seated at +z looking toward -z.
 const CAMERA_POS = new THREE.Vector3(0, 1.44, 2.3);
@@ -114,6 +124,7 @@ function World(props: PubSceneProps) {
   const regularRoots = useRef<(THREE.Group | null)[]>([]);
   const regularHeads = useRef<(THREE.Group | null)[]>([]);
   const regularArms = useRef<(THREE.Group | null)[]>([]);
+  const regularMugs = useRef<(THREE.Group | null)[]>([]);
   const sparkPositions = useMemo(() => new Float32Array(SPARKS * 3).fill(-50), []);
   const sparkVelocities = useMemo(() => {
     const v = new Float32Array(SPARKS * 3);
@@ -329,8 +340,10 @@ function World(props: PubSceneProps) {
         rHead.rotation.x = Math.sin(s.time * 16 + i) * 0.08 * cheer;
       }
       if (rArm) {
-        const target = -2.3 * Math.min(1, cheer * 1.8);
+        const target = ARM_REST + (ARM_RAISED - ARM_REST) * Math.min(1, cheer * 1.8);
         rArm.rotation.x += (target - rArm.rotation.x) * (1 - Math.exp(-10 * dt));
+        const rMug = regularMugs.current[i];
+        if (rMug) rMug.rotation.x = -rArm.rotation.x; // keep the glass upright
       }
     });
     if (sparkPoints.current && !reducedMotion) {
@@ -430,6 +443,7 @@ function World(props: PubSceneProps) {
           rootRef={(n) => (regularRoots.current[i] = n)}
           headRef={(n) => (regularHeads.current[i] = n)}
           armRef={(n) => (regularArms.current[i] = n)}
+          mugRef={(n) => (regularMugs.current[i] = n)}
         />
       ))}
       <Sparks pointsRef={sparkPoints} positions={sparkPositions} />
