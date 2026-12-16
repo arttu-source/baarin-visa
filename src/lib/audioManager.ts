@@ -9,6 +9,26 @@ const MUSIC_FILE = "pub_music.mp3";
 const MUSIC_LEVEL = 0.55;
 const MUSIC_DUCKED = 0.14;
 const EIGHTH = 60 / 76 / 2;
+// Drunken wave on the music: muffle, cassette-style pitch wobble and left-right drift.
+const MUFFLE_OPEN = 16000;
+const MUFFLE_SHUT = 520;
+const MUFFLE_SWING = 0.6; // octaves the cutoff moves with the wave
+const WOBBLE_BASE = 0.03;
+const WOBBLE_DEPTH = 0.014; // seconds of delay swing; about ±2 % pitch at full strength
+const PAN_DEPTH = 0.45;
+const WAVE_UPDATE = 0.04;
+const MURMUR_LEVEL = 0.05;
+const CLINK_LEVEL = 0.02;
+
+export type LandingSound = "clink" | "knock" | "slam";
+
+interface NoiseShape {
+  type: BiquadFilterType;
+  freq: number;
+  to?: number;
+  q?: number;
+  attack?: number;
+}
 
 // Am7 – Dm7 – G7 – Cmaj7, as MIDI notes.
 const CHORDS: { bass: number; notes: number[] }[] = [
@@ -27,6 +47,9 @@ interface Graph {
   synth: AudioNode;
   voice: GainNode;
   sfx: GainNode;
+  wobble: DelayNode;
+  muffle: BiquadFilterNode;
+  pan: StereoPannerNode | null;
   analyser: AnalyserNode;
   noise: AudioBuffer;
 }
@@ -40,6 +63,9 @@ export class AudioManager {
   private voiceEl: HTMLAudioElement | null = null;
   private nextBeat = 0;
   private beat = 0;
+  private wave = 0;
+  private waveAt = 0;
+  private nextClink = 0;
 
   /** Reads the list of optional sound files; safe to call before any user gesture. */
   preload(): Promise<Set<string>> {
@@ -75,7 +101,17 @@ export class AudioManager {
 
     const music = ctx.createGain();
     music.gain.value = MUSIC_LEVEL;
-    music.connect(master);
+    // music -> pitch wobble -> muffle -> left-right drift -> master
+    const wobble = ctx.createDelay(0.2);
+    wobble.delayTime.value = WOBBLE_BASE;
+    const muffle = ctx.createBiquadFilter();
+    muffle.type = "lowpass";
+    muffle.frequency.value = MUFFLE_OPEN;
+    muffle.Q.value = 0.5;
+    const pan = typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : null;
+    music.connect(wobble).connect(muffle);
+    if (pan) muffle.connect(pan).connect(master);
+    else muffle.connect(master);
     // The synth fallback runs through a low-pass for a warm, muffled jukebox tone.
     const warm = ctx.createBiquadFilter();
     warm.type = "lowpass";
@@ -87,7 +123,7 @@ export class AudioManager {
     sfx.gain.value = 0.9;
     sfx.connect(master);
 
-    const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.3), ctx.sampleRate);
+    const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 2), ctx.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
 
@@ -96,7 +132,7 @@ export class AudioManager {
       else void ctx.resume().catch(() => undefined);
     });
 
-    this.g = { ctx, master, music, synth: warm, voice, sfx, analyser, noise };
+    this.g = { ctx, master, music, synth: warm, voice, sfx, wobble, muffle, pan, analyser, noise };
     return this.g;
   }
 
@@ -107,6 +143,7 @@ export class AudioManager {
     void g.ctx.resume().catch(() => undefined);
     if (this.musicStarted) return;
     this.musicStarted = true;
+    this.startAmbience(g);
     void this.preload().then((files) => {
       if (files.has(MUSIC_FILE)) this.playMusicFile(g);
       else this.startSynth();
@@ -203,6 +240,86 @@ export class AudioManager {
     src.stop(t + duration + 0.02);
   }
 
+  private noise(g: Graph, t: number, duration: number, level: number, shape: NoiseShape, out: AudioNode) {
+    const src = g.ctx.createBufferSource();
+    src.buffer = g.noise;
+    src.loop = true;
+    const filter = g.ctx.createBiquadFilter();
+    filter.type = shape.type;
+    filter.frequency.setValueAtTime(shape.freq, t);
+    if (shape.to) filter.frequency.exponentialRampToValueAtTime(shape.to, t + duration);
+    filter.Q.value = shape.q ?? 0.8;
+    const gain = g.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(level, t + (shape.attack ?? 0.01));
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    src.connect(filter).connect(gain).connect(out);
+    src.start(t, Math.random());
+    src.stop(t + duration + 0.05);
+  }
+
+  /** Quiet room murmur and the odd distant glass, both behind the muffle. */
+  private startAmbience(g: Graph) {
+    const src = g.ctx.createBufferSource();
+    src.buffer = g.noise;
+    src.loop = true;
+    const low = g.ctx.createBiquadFilter();
+    low.type = "lowpass";
+    low.frequency.value = 600;
+    const band = g.ctx.createBiquadFilter();
+    band.type = "bandpass";
+    band.frequency.value = 320;
+    band.Q.value = 0.7;
+    const level = g.ctx.createGain();
+    level.gain.value = MURMUR_LEVEL;
+    const swell = g.ctx.createOscillator();
+    swell.frequency.value = 0.13;
+    const depth = g.ctx.createGain();
+    depth.gain.value = MURMUR_LEVEL * 0.4;
+    swell.connect(depth).connect(level.gain);
+    src.connect(low).connect(band).connect(level).connect(g.muffle);
+    src.start();
+    swell.start();
+    this.nextClink = g.ctx.currentTime + 5;
+    window.setInterval(() => {
+      if (g.ctx.state !== "running" || g.ctx.currentTime < this.nextClink) return;
+      const t = g.ctx.currentTime + 0.05;
+      const pitch = 2700 + Math.random() * 1100;
+      this.tone(g, "sine", pitch, t, 0.35, CLINK_LEVEL, g.muffle, 0.002);
+      this.tone(g, "sine", pitch * 1.48, t, 0.2, CLINK_LEVEL * 0.5, g.muffle, 0.002);
+      this.nextClink = t + 7 + Math.random() * 12;
+    }, 1000);
+  }
+
+  /**
+   * The drunken wave, fed by the scene every frame: strength 0–1 and phase -1–1.
+   * Muffles the music, wobbles its pitch and drifts it between left and right.
+   */
+  setWave(strength: number, phase: number) {
+    const s = Math.min(1, Math.max(0, strength));
+    this.wave = s;
+    const g = this.g;
+    if (!g) return;
+    const t = g.ctx.currentTime;
+    if (t - this.waveAt < WAVE_UPDATE) return;
+    this.waveAt = t;
+    const cutoff = MUFFLE_OPEN * (MUFFLE_SHUT / MUFFLE_OPEN) ** s * 2 ** (phase * MUFFLE_SWING * s);
+    g.muffle.frequency.setTargetAtTime(cutoff, t, 0.1);
+    g.wobble.delayTime.setTargetAtTime(WOBBLE_BASE + phase * WOBBLE_DEPTH * s, t, 0.1);
+    g.pan?.pan.setTargetAtTime(phase * PAN_DEPTH * s, t, 0.1);
+  }
+
+  /** Current wave settings on the music, for measuring where it cannot be heard. */
+  debug() {
+    const g = this.g;
+    return {
+      wave: this.wave,
+      muffleHz: g ? g.muffle.frequency.value : MUFFLE_OPEN,
+      pan: g?.pan ? g.pan.pan.value : 0,
+      delay: g ? g.wobble.delayTime.value : WOBBLE_BASE,
+    };
+  }
+
   private duck(g: Graph, on: boolean) {
     g.music.gain.setTargetAtTime(on ? MUSIC_DUCKED : MUSIC_LEVEL, g.ctx.currentTime, 0.12);
   }
@@ -233,13 +350,56 @@ export class AudioManager {
     }
   }
 
-  /** The glass landing on the counter. */
-  thud(strong: boolean) {
+  /** The glass scraping along the wooden counter for the length of the slide. */
+  slide(seconds: number) {
     const g = this.g;
     if (!g || g.ctx.state !== "running") return;
     const t = g.ctx.currentTime;
-    this.tone(g, "sine", strong ? 150 : 120, t, strong ? 0.28 : 0.16, strong ? 0.7 : 0.3, g.sfx, 0.004, 48);
-    this.hiss(g, t, 0.04, strong ? 0.25 : 0.12, g.sfx);
+    this.noise(g, t, seconds, 0.13, { type: "bandpass", freq: 650, to: 1500, q: 1.1, attack: 0.1 }, g.sfx);
+    this.noise(g, t, seconds, 0.03, { type: "highpass", freq: 5200, attack: 0.15 }, g.sfx);
+  }
+
+  private impact(g: Graph, kind: LandingSound, t: number, scale = 1) {
+    if (kind === "clink") {
+      this.tone(g, "sine", 2600, t, 0.28, 0.13 * scale, g.sfx, 0.002);
+      this.tone(g, "sine", 3900, t, 0.16, 0.06 * scale, g.sfx, 0.002);
+      this.tone(g, "sine", 120, t, 0.12, 0.2 * scale, g.sfx, 0.004, 48);
+    } else if (kind === "knock") {
+      this.tone(g, "sine", 170, t, 0.2, 0.45 * scale, g.sfx, 0.004, 55);
+      this.tone(g, "sine", 1900, t, 0.18, 0.07 * scale, g.sfx, 0.002);
+      this.hiss(g, t, 0.03, 0.1 * scale, g.sfx);
+    } else {
+      this.tone(g, "sine", 150, t, 0.34, 0.8 * scale, g.sfx, 0.004, 42);
+      this.tone(g, "triangle", 90, t, 0.25, 0.4 * scale, g.sfx, 0.004, 40);
+      this.hiss(g, t, 0.06, 0.3 * scale, g.sfx);
+      this.tone(g, "sine", 2200, t, 0.45, 0.08 * scale, g.sfx, 0.002);
+      this.tone(g, "sine", 3100, t, 0.3, 0.05 * scale, g.sfx, 0.002);
+    }
+  }
+
+  /** The glass landing on the counter: a light clink, a heavier knock or a hard slam. */
+  land(kind: LandingSound) {
+    const g = this.g;
+    if (!g || g.ctx.state !== "running") return;
+    this.impact(g, kind, g.ctx.currentTime);
+  }
+
+  /** Drinking: gulps, the empty glass set back down, then an "ahh" after a strong one. */
+  drink(options: { strong: boolean; fizzy: boolean }) {
+    const g = this.g;
+    if (!g || g.ctx.state !== "running") return;
+    const t = g.ctx.currentTime;
+    if (options.fizzy) this.noise(g, t + 0.05, 1.3, 0.035, { type: "highpass", freq: 6200, attack: 0.2 }, g.sfx);
+    const gulps = options.strong ? 1 : 3;
+    for (let i = 0; i < gulps; i++) {
+      const at = t + 0.4 + i * 0.24;
+      this.tone(g, "sine", 200 - i * 12, at, 0.14, 0.34, g.sfx, 0.015, 92);
+      this.tone(g, "sine", 320, at + 0.02, 0.08, 0.1, g.sfx, 0.01, 150);
+    }
+    this.impact(g, "clink", t + 1.3, 0.7);
+    if (options.strong) {
+      this.noise(g, t + 1.45, 0.8, 0.1, { type: "bandpass", freq: 1500, to: 800, q: 0.9, attack: 0.14 }, g.sfx);
+    }
   }
 
   setEnabled(on: boolean) {

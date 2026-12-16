@@ -67,6 +67,20 @@ export function drinkForRarity(rarity: number | null): Drink {
 
 export const isStrong = (drink: Drink) => drink.abv >= STRONG_ABV;
 
+/** How the glass lands on the counter: lighter drinks clink, strong ones slam. */
+export type Landing = "clink" | "knock" | "slam";
+
+export function landingFor(drink: Drink): Landing {
+  if (isStrong(drink)) return "slam";
+  return drink.kind === "vesi" || drink.kind === "kotikalja" || drink.kind === "keskiolut"
+    ? "clink"
+    : "knock";
+}
+
+/** Drinks that fizz quietly while they are drunk. */
+export const isFizzy = (kind: DrinkKind) =>
+  kind === "kotikalja" || kind === "keskiolut" || kind === "lonkero";
+
 const REACTIONS: Record<DrinkKind, ReactionKey> = {
   vesi: "vesi",
   kotikalja: "mieto",
