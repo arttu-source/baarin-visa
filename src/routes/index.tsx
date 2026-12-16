@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BarGame } from "@/components/bar/BarGame";
 
-const title = "Lähiöbaarin tietovisa – Pub Viimeinen Pisara";
+const title = "Promiljoona – lähiöbaarin tietovisa";
 const description =
   "Astu lähiöbaariin, jossa baarimikko vaihtuu joka päivä. Seitsemän kysymystä: mitä harvinaisempi vastaus, sitä vahvempi juoma.";
 

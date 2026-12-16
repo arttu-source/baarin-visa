@@ -7,6 +7,7 @@ import {
   type FormEvent,
 } from "react";
 import { bartenderForDay } from "@/data/bartenders";
+import { useVisualViewport } from "@/hooks/use-visual-viewport";
 import type { Category } from "@/data/questions";
 import { audio } from "@/lib/audioManager";
 import {
@@ -15,9 +16,12 @@ import {
   ROUND_SECONDS,
   abvLabel,
   fi,
+  isRefused,
   isStrong,
   judge,
   promille,
+  rarityLabel,
+  refusalLine,
   shuffledCategories,
   swayAmount,
   type RoundResult,
@@ -39,12 +43,16 @@ export function BarGame() {
   const [ready, setReady] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
+  const [refusal, setRefusal] = useState<{ text: string; n: number } | null>(null);
   const answerRef = useRef("");
   const judging = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputCardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const beginRef = useRef<HTMLButtonElement>(null);
 
+  const viewport = useVisualViewport();
+  const keyboard = viewport?.keyboard ?? false;
   const bartender = bartenderForDay(day);
   const round = results.length;
   const category = categories[phase === "serving" ? round - 1 : round];
@@ -65,6 +73,25 @@ export function BarGame() {
       judging.current = true;
       try {
         const result = await judge(category, answerRef.current, timedOut, bartender, Math.random());
+        if (isRefused(result)) {
+          // Nothing is served: the clock keeps running and the player tries again.
+          setRefusal((prev) => ({
+            text: refusalLine(bartender, Math.random()),
+            n: (prev?.n ?? 0) + 1,
+          }));
+          setAnswer("");
+          answerRef.current = "";
+          audio.refuse();
+          if (!reducedMotion) {
+            inputCardRef.current?.animate(
+              [0, -9, 8, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+              { duration: 400, easing: "ease-in-out" },
+            );
+          }
+          inputRef.current?.focus();
+          return;
+        }
+        setRefusal(null);
         setResults((prev) => [...prev, result]);
         setPhase("serving");
         void audio.playVoice(`${bartender.day}_${result.drink.kind}`);
@@ -72,7 +99,7 @@ export function BarGame() {
         judging.current = false;
       }
     },
-    [category, bartender],
+    [category, bartender, reducedMotion],
   );
 
   // The countdown must not restart when `submit` changes (e.g. the bartender is switched),
@@ -85,6 +112,7 @@ export function BarGame() {
     if (phase !== "asking") return;
     const deadline = Date.now() + ROUND_SECONDS * 1000;
     setRemaining(ROUND_SECONDS);
+    setRefusal(null);
     inputRef.current?.focus();
     const timer = window.setInterval(() => {
       const left = Math.max(0, (deadline - Date.now()) / 1000);
@@ -148,9 +176,21 @@ export function BarGame() {
       data-scene-ready={ready ? "" : undefined}
       data-phase={phase}
       data-bartender={bartender.id}
-      style={{ "--drunk": String(sway) } as CSSProperties}
+      data-keyboard={keyboard ? "" : undefined}
+      style={
+        {
+          "--drunk": String(sway),
+          // Follow the visible area so the question stays on screen above the keyboard.
+          ...(keyboard && viewport
+            ? { top: viewport.top, bottom: "auto", height: viewport.height }
+            : {}),
+        } as CSSProperties
+      }
     >
-      <div className={`absolute inset-0 print:hidden ${woozy ? "drunk-blur" : ""}`}>
+      <div
+        className={`absolute inset-0 print:hidden ${woozy ? "drunk-blur" : ""}`}
+        style={keyboard && viewport ? { bottom: "auto", height: viewport.fullHeight } : undefined}
+      >
         <PubScene
           stage={phase === "intro" ? "door" : "inside"}
           look={bartender.look}
@@ -177,13 +217,25 @@ export function BarGame() {
       ) : null}
 
       {/* status bar */}
-      {phase === "asking" || phase === "serving" ? (
+      {(phase === "asking" || phase === "serving") && !keyboard ? (
         <header className="absolute inset-x-0 top-0 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 p-4 text-sm print:hidden sm:p-6">
           <div className="min-w-0">
             <p className="truncate font-display text-base text-primary">{BAR_NAME}</p>
             <p className="font-mono text-xs text-muted-foreground">
               Kierros {Math.min(ROUNDS, phase === "serving" ? round : round + 1)}/{ROUNDS}
             </p>
+            <div className="mt-1.5 flex gap-1.5" aria-hidden>
+              {Array.from({ length: ROUNDS }, (_, i) => {
+                const done = i < results.length;
+                const current = i === (phase === "serving" ? round - 1 : round);
+                return (
+                  <span
+                    key={i}
+                    className={`h-1.5 w-5 rounded-full ${done ? "bg-primary" : "bg-muted"} ${current && !done ? "animate-pulse ring-1 ring-primary" : ""}`}
+                  />
+                );
+              })}
+            </div>
           </div>
           <div className="shrink-0 text-right">
             <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
@@ -222,14 +274,26 @@ export function BarGame() {
 
       {phase === "asking" && category ? (
         <>
-          <section className="absolute inset-x-0 top-20 flex justify-center px-4 print:hidden sm:top-8">
-            <div className="hud-card w-full max-w-xl px-6 py-4 text-center">
+          <section
+            className={`absolute inset-x-0 flex justify-center px-4 print:hidden sm:top-8 ${keyboard ? "top-2" : "top-20"}`}
+          >
+            <div className="hud-card w-full max-w-xl px-5 py-3 text-center sm:px-6 sm:py-4">
               <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
                 {bartender.name} kysyy
               </p>
-              <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
+              <h2 className="mt-1 font-display text-xl leading-snug text-foreground sm:text-3xl">
                 {category.prompt}
               </h2>
+              {refusal ? (
+                <p
+                  key={refusal.n}
+                  role="alert"
+                  data-testid="refusal"
+                  className="refusal-note mt-3 rounded-md border border-destructive/60 bg-destructive/15 px-3 py-2 font-display text-base italic text-foreground"
+                >
+                  ”{refusal.text}”
+                </p>
+              ) : null}
               <div className="mt-3 flex items-center gap-3">
                 <div
                   className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
@@ -251,9 +315,9 @@ export function BarGame() {
           </section>
           <form
             onSubmit={onSubmit}
-            className="absolute inset-x-0 bottom-0 flex justify-center px-4 pb-14 pt-4 print:hidden"
+            className={`absolute inset-x-0 bottom-0 flex justify-center px-4 pt-4 print:hidden ${keyboard ? "pb-2" : "pb-14"}`}
           >
-            <div className="hud-card flex w-full max-w-xl gap-2 p-2">
+            <div ref={inputCardRef} className="hud-card flex w-full max-w-xl gap-2 p-2">
               <input
                 ref={inputRef}
                 value={answer}
@@ -282,7 +346,7 @@ export function BarGame() {
           className="absolute inset-x-0 top-20 flex justify-center px-4 print:hidden lg:top-24 lg:justify-end lg:px-8"
           aria-live="polite"
         >
-          <div className="hud-card w-full max-w-xl p-5 lg:max-w-sm">
+          <div className="hud-card w-full max-w-xl animate-in fade-in slide-in-from-top-2 p-5 duration-300 lg:max-w-sm">
             <p className="font-display text-xl italic leading-snug text-foreground">
               ”{last.comment}”
             </p>
@@ -298,6 +362,15 @@ export function BarGame() {
                 <p className="mt-2 hud-label">Harvinaisuus</p>
                 <p className="font-mono text-2xl text-primary" data-testid="rarity">
                   {last.match ? `${last.match.rarity} %` : "–"}
+                </p>
+                <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width] duration-700"
+                    style={{ width: `${Math.min(100, ((last.match?.rarity ?? 0) / 80) * 100)}%` }}
+                  />
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {last.match ? rarityLabel(last.match.rarity) : "Aika loppui"}
                 </p>
               </div>
               <div>
@@ -322,7 +395,9 @@ export function BarGame() {
         <Receipt results={results} bartender={bartender} onRestart={begin} />
       ) : null}
 
-      <div className="absolute bottom-2 left-2 z-20 flex gap-2 print:hidden">
+      <div
+        className={`absolute bottom-2 left-2 z-20 flex gap-2 print:hidden ${keyboard ? "hidden" : ""}`}
+      >
         <button type="button" onClick={toggleSound} aria-pressed={soundOn} className="hud-chip">
           {soundOn ? "Äänet päällä" : "Äänet pois"}
         </button>

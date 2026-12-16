@@ -156,7 +156,14 @@
     border-color: var(--color-border);
   }
 
+  html,
   body {
+    /* Stop a pull-down gesture from reloading the page by accident. */
+    overscroll-behavior: none;
+  }
+
+  body {
+    touch-action: manipulation;
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
@@ -171,7 +178,9 @@
   border-radius: var(--radius-xl);
   background-color: oklch(0.17 0.025 50 / 82%);
   backdrop-filter: blur(10px);
-  box-shadow: 0 18px 50px oklch(0.05 0.02 50 / 60%);
+  box-shadow:
+    inset 0 1px 0 oklch(0.8 0.12 75 / 28%),
+    0 18px 50px oklch(0.05 0.02 50 / 60%);
 }
 
 @utility hud-label {
@@ -187,6 +196,7 @@
   background-color: var(--color-primary);
   color: var(--color-primary-foreground);
   padding: 0.65rem 1.25rem;
+  min-height: 2.75rem;
   font-weight: 600;
   transition: filter 150ms;
   &:hover {
@@ -241,6 +251,10 @@
   background-color: oklch(0.17 0.025 50 / 82%);
   color: var(--color-muted-foreground);
   padding: 0.3rem 0.6rem;
+  @media (pointer: coarse) {
+    min-height: 2.5rem;
+    padding-inline: 0.85rem;
+  }
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   letter-spacing: 0.08em;
@@ -345,5 +359,23 @@
     position: static !important;
     overflow: visible !important;
     background: white !important;
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-9px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(4px); }
+}
+
+.refusal-note {
+  animation: shake 0.4s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refusal-note {
+    animation: none;
   }
 }

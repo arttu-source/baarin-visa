@@ -3,8 +3,9 @@ import type { Bartender, ReactionKey } from "@/data/bartenders";
 import { CATEGORIES, type Category } from "@/data/questions";
 import { evaluateAnswer, type AnswerEvaluator, type Match } from "./answerEvaluator";
 
-export const BAR_NAME = "Pub Viimeinen Pisara";
-export const GAME_TITLE = "Lähiöbaarin tietovisa";
+export const BAR_NAME = "Promiljoona";
+export const GAME_TITLE = "Promiljoona";
+export const GAME_SUBTITLE = "Lähiöbaarin tietovisa";
 
 export type DrinkKind =
   | "vesi"
@@ -102,6 +103,24 @@ export interface RoundResult {
   timedOut: boolean;
 }
 
+/** A short verdict on how rare an accepted answer was (null = no accepted answer). */
+export function rarityLabel(rarity: number | null): string {
+  if (rarity === null) return "Ei kelvannut";
+  if (rarity >= 60) return "Legendaarinen!";
+  if (rarity >= 45) return "Todella harvinainen";
+  if (rarity >= 30) return "Harvinainen";
+  if (rarity >= 14) return "Melko tavallinen";
+  return "Kaikkien tuntema";
+}
+
+/** An unrecognised answer given in time is turned away; the player may try again. */
+export const isRefused = (result: RoundResult) => !result.timedOut && result.match === null;
+
+export function refusalLine(bartender: Bartender, pick: number): string {
+  const pool = bartender.lines.refuse;
+  return pool[Math.floor(pick * pool.length) % pool.length] ?? "";
+}
+
 export async function judge(
   category: Category,
   input: string,
@@ -175,7 +194,7 @@ export function shareText(results: RoundResult[], bartenderName: string, url: st
   );
   const totals = `Humalatila ${fi(promille(results), 2)} ‰`;
   return [
-    `🍻 ${GAME_TITLE} – ${BAR_NAME}`,
+    `🍻 ${GAME_TITLE} – ${GAME_SUBTITLE}`,
     `Tiskin takana: ${bartenderName}`,
     results.map((r) => EMOJI[r.drink.kind]).join(""),
     strongest ? `${totals} · vahvin juoma: ${strongest.name} ${abvLabel(strongest.abv)}` : totals,

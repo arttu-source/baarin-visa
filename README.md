@@ -1,4 +1,4 @@
-# Baarin Visa
+# Promiljoona
 
 Build a minimalist, flat-shaded low-poly 3D browser game using React Three Fiber (@react-three/fiber and @react-three/drei) set in a cozy, dimly lit Finnish pub (lähiöbaari). All visible UI, labels, and game content must be in natural Finnish.
 3D Scene & Camera:
