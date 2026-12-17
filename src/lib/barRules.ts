@@ -160,15 +160,26 @@ export function swayAmount(promilleNow: number): number {
   return Math.min(1, Math.max(0, promilleNow / 3));
 }
 
-export function shuffledCategories(random: () => number): Category[] {
-  const list = [...CATEGORIES];
+function shuffle<T>(items: T[], random: () => number): T[] {
+  const list = [...items];
   for (let i = list.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
-    const a = list[i] as Category;
-    list[i] = list[j] as Category;
+    const a = list[i] as T;
+    list[i] = list[j] as T;
     list[j] = a;
   }
-  return list.slice(0, ROUNDS);
+  return list;
+}
+
+/** Seven different themes, and one of each theme's narrow questions. */
+export function shuffledCategories(random: () => number): Category[] {
+  const byTheme = new Map<string, Category[]>();
+  for (const category of CATEGORIES) {
+    byTheme.set(category.theme, [...(byTheme.get(category.theme) ?? []), category]);
+  }
+  return shuffle([...byTheme.values()], random)
+    .slice(0, ROUNDS)
+    .map((questions) => questions[Math.floor(random() * questions.length)] as Category);
 }
 
 export const fi = (value: number, digits = 1) => value.toFixed(digits).replace(".", ",");
