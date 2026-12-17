@@ -13,7 +13,7 @@ const category = (id: string) => {
 describe("shared surnames", () => {
   it("credit a bare surname to the most familiar person", () => {
     expect(matchAnswer(category("olympiavoittaja"), "Kolehmainen")?.name).toBe("Hannes Kolehmainen");
-    expect(matchAnswer(category("taiteilija"), "Aalto")?.name).toBe("Alvar Aalto");
+    expect(matchAnswer(category("arkkitehti"), "Aalto")?.name).toBe("Alvar Aalto");
     expect(matchAnswer(category("olympiavoittaja"), "Rantanen")?.name).toBe("Heli Rantanen");
   });
 
@@ -23,7 +23,7 @@ describe("shared surnames", () => {
   });
 
   it("never gives a bare surname a rarer rating than any person who carries it", () => {
-    for (const id of ["olympiavoittaja", "taiteilija", "finlandia"]) {
+    for (const id of ["olympiavoittaja", "kuvataiteilija", "arkkitehti", "saveltaja", "finlandia"]) {
       const answers = category(id).answers;
       for (const [, name] of answers) {
         const surname = name.split(" ").pop() ?? name;
