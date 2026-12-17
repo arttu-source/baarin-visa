@@ -1865,7 +1865,7 @@ const BASE_CATEGORIES: Category[] = [
       [65, "Samuelin Poloneesi"], [65, "Santa Open Air"], [65, "Sararock"], [65, "Sataman Yö"],
       [65, "Satamarock"], [65, "Satasoitto"], [65, "Saunayö"], [65, "Scooprock"],
       [65, "Seikkisrock"], [65, "Serena Pop & Rock"], [65, "Simerock"], [65, "Skolmusik"],
-      [65, "Soundfest"], [65, "Spelit"], [65, "Sulatto"], [65, "Sulattofestivaali"],
+      [65, "Soundfest"], [65, "Spelit"], [65, "Sulatto", "Sulattofestivaali"],
       [65, "Sunset Beach Party"], [65, "Suolirock"], [65, "Sysmän Suvisoitto"],
       [65, "TLY Open Air"], [65, "Taatelintallojaiset"], [65, "Taigajuhla"],
       [65, "Tampere Guitar Festival"], [65, "Tapsan Tahdit"], [65, "Tikkurila Festivaali"],
