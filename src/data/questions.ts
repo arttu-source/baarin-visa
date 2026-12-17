@@ -26,12 +26,14 @@ export interface Category {
   theme: string;
   prompt: string;
   short: string;
+  /** Set on questions built by narrowing another one; see `narrowed`. */
+  rule?: (form: string) => boolean;
   /** People: the surname alone is accepted too. */
   surnames?: true;
   answers: Answer[];
 }
 
-export const CATEGORIES: Category[] = [
+const BASE_CATEGORIES: Category[] = [
   {
     id: "kunta",
     theme: "paikat",
@@ -912,4 +914,58 @@ export const CATEGORIES: Category[] = [
       [52, "Helkatti"],
     ],
   },
+];
+
+/**
+ * A narrower question cut from a complete list: only the answers that obey `rule` stay,
+ * and rarities are shifted so the easiest remaining answer is cheap, because within the
+ * narrower question people reach for a different first answer.
+ */
+function narrowed(
+  base: Category,
+  spec: { id: string; prompt: string; short: string; rule: (form: string) => boolean },
+): Category {
+  const kept = base.answers
+    .filter(([, name]) => spec.rule(name))
+    .map(([rarity, name, ...aliases]) => [rarity, name, ...aliases.filter(spec.rule)] as Answer);
+  const easiest = Math.min(...kept.map(([rarity]) => rarity));
+  return {
+    id: spec.id,
+    theme: "aakkoset",
+    prompt: spec.prompt,
+    short: spec.short,
+    rule: spec.rule,
+    answers: kept.map(([rarity, ...names]) => [Math.max(0, rarity - easiest), ...names] as Answer),
+  };
+}
+
+// The municipality list is complete, so questions cut from it can be checked against it.
+const MUNICIPALITIES = BASE_CATEGORIES.find((c) => c.id === "kunta") as Category;
+// Letter names take -lla after back vowels and -llä after front vowels (K:lla, L:llä).
+const BACK_LETTERS = "aokuh";
+const startsWith = (letter: string) => (form: string) => form.toLowerCase().startsWith(letter);
+const endsWith = (suffix: string) => (form: string) => form.toLowerCase().endsWith(suffix);
+
+export const CATEGORIES: Category[] = [
+  ...BASE_CATEGORIES,
+  ..."kpslhmvrtj".split("").map((letter) =>
+    narrowed(MUNICIPALITIES, {
+      id: `kunta-${letter}`,
+      prompt: `Suomalainen kunta, jonka nimi alkaa ${letter.toUpperCase()}:ll${BACK_LETTERS.includes(letter) ? "a" : "ä"}`,
+      short: `Kunta ${letter.toUpperCase()}`,
+      rule: startsWith(letter),
+    }),
+  ),
+  narrowed(MUNICIPALITIES, {
+    id: "kunta-jarvi",
+    prompt: "Suomalainen kunta, jonka nimi päättyy -järvi",
+    short: "Kunta -järvi",
+    rule: endsWith("järvi"),
+  }),
+  narrowed(MUNICIPALITIES, {
+    id: "kunta-joki",
+    prompt: "Suomalainen kunta, jonka nimi päättyy -joki",
+    short: "Kunta -joki",
+    rule: endsWith("joki"),
+  }),
 ];

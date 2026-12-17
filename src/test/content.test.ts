@@ -69,7 +69,19 @@ describe("question dictionary", () => {
     "%s: the most familiar answers are cheap (at least two at rarity 5 or less)",
     (_id, category) => {
       const easy = category.answers.filter(([rarity]) => rarity <= 5);
-      expect(easy.length).toBeGreaterThanOrEqual(2);
+      // A narrowed question starts from zero at its easiest answer.
+      expect(easy.length).toBeGreaterThanOrEqual(category.rule ? 1 : 2);
+    },
+  );
+
+  it.each(CATEGORIES.filter((c) => c.rule).map((c) => [c.id, c] as const))(
+    "%s: a narrowed question accepts only answers that obey its rule",
+    (_id, category) => {
+      for (const [, name, ...aliases] of category.answers) {
+        for (const form of [name, ...aliases]) {
+          expect(category.rule?.(form), form).toBe(true);
+        }
+      }
     },
   );
 });
