@@ -63,7 +63,7 @@ describe("questions and answer matching", () => {
     for (const prompt of [
       "Nimeä suomalainen kunta",
       "Asia, joka löytyy kesämökiltä",
-      "Suomalainen bändi tai artisti",
+      "Suomalainen artisti tai yhtye, jonka albumi on ollut Suomen albumilistan ykkönen",
       "Suomalainen ruoka tai herkku",
     ]) {
       expect(prompts).toContain(prompt);
