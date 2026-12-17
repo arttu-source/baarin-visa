@@ -845,4 +845,21 @@ export const CATEGORIES: Category[] = [
       [60, "Ilmajoen musiikkijuhlat"], [62, "Loviisan Sibelius-päivät", "Sibelius-päivät"],
     ],
   },
+  {
+    id: "kirosana",
+    theme: "kieli",
+    prompt: "Suomalainen kirosana tai voimasana",
+    short: "Kirosana",
+    answers: [
+      [0, "Perkele", "prkl"], [1, "Saatana"], [2, "Vittu", "mitä vittua"], [3, "Helvetti"],
+      [4, "Jumalauta", "juma"], [5, "Paska"], [6, "Hitto", "hitto vieköön"], [8, "Piru", "piru vieköön"],
+      [10, "Perhana"], [11, "Hitsi", "hitsi vieköön"], [12, "Pahus"], [14, "Hemmetti"],
+      [15, "Vitsi", "voi vitsi"], [16, "Helkkari"], [18, "Saakeli"], [20, "Hiisi", "hiisi vieköön"],
+      [22, "Kele"], [24, "Herran jestas", "jestas"], [25, "Peijakas"], [26, "Jumankauta"],
+      [28, "Voi rähmä", "rähmä"], [30, "Hiivatti"], [32, "Saamari"], [34, "Himskatti"],
+      [36, "Himputti"], [38, "Perskules", "perkules"], [40, "Pentele"], [42, "Juutas"],
+      [44, "Saakutti"], [46, "Lempo", "lempo soikoon"], [48, "Tuhannen tulimmaista"],
+      [52, "Helkatti"],
+    ],
+  },
 ];
