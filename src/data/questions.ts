@@ -599,9 +599,13 @@ export const CATEGORIES: Category[] = [
     answers: [
       [0, "Fazerin Sininen", "sininen", "fazer sininen", "fazerin maitosuklaa"], [1, "Lakritsi"],
       [2, "Marianne"], [3, "Fazermint"], [4, "Geisha"], [5, "Dumle"], [5, "Tupla"],
-      [7, "Salmiakki"], [8, "Jenkki"], [9, "Ässä Mix", "ässämix"], [10, "Panda"],
-      [11, "Kismet"], [12, "Tutti Frutti"], [13, "Tervaleijona"], [16, "Sisu"],
-      [20, "Karl Fazer"], [24, "Aakkoset"], [30, "Tyrkisk Peber"],
+      [6, "Pätkis"], [7, "Salmiakki"], [8, "Jenkki"], [9, "Ässä Mix", "ässämix"], [9, "Pantteri"],
+      [10, "Panda"], [11, "Kismet"], [12, "Tutti Frutti"], [12, "Omar"], [13, "Tervaleijona"],
+      [14, "Brunbergin suukko", "suukko", "brunberg"], [15, "Kiss Kiss"], [16, "Sisu"],
+      [17, "Leijona", "leijona-pastilli"], [18, "Fazerina"], [20, "Karl Fazer"],
+      [22, "Mignon", "mignon-muna"], [24, "Aakkoset"], [24, "Halva"], [26, "Hellas"],
+      [28, "Da Capo"], [30, "Tyrkisk Peber"], [32, "Pihlaja", "pihlaja-marmeladi"],
+      [36, "Wiener Nougat", "wienernougat"],
     ],
   },
   {
