@@ -9,6 +9,7 @@ import {
 import { bartenderForDay } from "@/data/bartenders";
 import { useVisualViewport } from "@/hooks/use-visual-viewport";
 import type { Category } from "@/data/questions";
+import { suggestAnswer } from "@/lib/answerEvaluator";
 import { audio } from "@/lib/audioManager";
 import {
   BAR_NAME,
@@ -43,7 +44,7 @@ export function BarGame() {
   const [ready, setReady] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
-  const [refusal, setRefusal] = useState<{ text: string; n: number } | null>(null);
+  const [refusal, setRefusal] = useState<{ text: string; n: number; suggestion: string | null } | null>(null);
   const answerRef = useRef("");
   const judging = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -79,6 +80,7 @@ export function BarGame() {
           setRefusal((prev) => ({
             text: refusalLine(bartender, Math.random()),
             n: (prev?.n ?? 0) + 1,
+            suggestion: suggestAnswer(category, result.input),
           }));
           setAnswer("");
           answerRef.current = "";
@@ -154,6 +156,13 @@ export function BarGame() {
     setAnswer("");
     answerRef.current = "";
     setPhase(results.length >= ROUNDS ? "receipt" : "asking");
+  };
+
+  /** "Did you mean …?": answer with the suggested dictionary entry. */
+  const chooseSuggestion = (name: string) => {
+    setAnswer(name);
+    answerRef.current = name;
+    if (phase === "asking") void submit(false);
   };
 
   const onSubmit = (event: FormEvent) => {
@@ -290,14 +299,25 @@ export function BarGame() {
                 {category.prompt}
               </h2>
               {refusal ? (
-                <p
+                <div
                   key={refusal.n}
                   role="alert"
                   data-testid="refusal"
-                  className="refusal-note mt-3 rounded-md border border-destructive/60 bg-destructive/15 px-3 py-2 font-display text-base italic text-foreground"
+                  className="refusal-note mt-3 rounded-md border border-destructive/60 bg-destructive/15 px-3 py-2 text-foreground"
                 >
-                  ”{refusal.text}”
-                </p>
+                  <p className="font-display text-base italic">”{refusal.text}”</p>
+                  {refusal.suggestion ? (
+                    <button
+                      type="button"
+                      data-testid="suggestion"
+                      onClick={() => chooseSuggestion(refusal.suggestion ?? "")}
+                      className="mt-2 w-full rounded-md border border-primary/60 bg-primary/15 px-3 py-2 text-left text-sm text-foreground hover:bg-primary/25"
+                    >
+                      Tarkoititko <strong className="text-primary">{refusal.suggestion}</strong>?
+                      <span className="ml-1 text-muted-foreground">Napauta vastataksesi.</span>
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
               <div className="mt-3 flex items-center gap-3">
                 <div

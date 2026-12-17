@@ -73,6 +73,31 @@ export function matchAnswer(category: Category, input: string): Match | null {
   return best ? { name: best.name, rarity: best.rarity } : null;
 }
 
+/**
+ * "Did you mean …?": the dictionary answer an unrecognised input is closest to, or null.
+ * Deliberately strict (a few wrong letters, or a long unfinished start of the name), so
+ * that typing nonsense can never be used to read the answers out of the dictionary.
+ */
+export function suggestAnswer(category: Category, input: string): string | null {
+  const key = normalize(input);
+  if (key.length < 4 || matchAnswer(category, input)) return null;
+  const limit = Math.max(2, Math.floor(key.length * 0.34));
+  let best: { name: string; distance: number } | null = null;
+  for (const [, name, ...aliases] of category.answers) {
+    const names = [name, ...aliases];
+    if (category.surnames) names.push(name.split(" ").pop() ?? name);
+    for (const candidate of names) {
+      const target = normalize(candidate);
+      let distance = levenshtein(key, target);
+      // An unfinished name: "väinämö" for Väinämöinen.
+      if (key.length >= 5 && target.length > key.length && target.startsWith(key)) distance = 1;
+      if (distance > limit || (best && distance >= best.distance)) continue;
+      best = { name, distance };
+    }
+  }
+  return best ? best.name : null;
+}
+
 export const evaluateAnswer: AnswerEvaluator = (category, input) => {
   const match = matchAnswer(category, input);
   return Promise.resolve(
