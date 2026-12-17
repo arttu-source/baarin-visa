@@ -12,18 +12,18 @@ const category = (id: string) => {
 // name always wins. Changing this changes what players are served, so it is pinned.
 describe("shared surnames", () => {
   it("credit a bare surname to the most familiar person", () => {
-    expect(matchAnswer(category("urheilija"), "Niskanen")?.name).toBe("Iivo Niskanen");
+    expect(matchAnswer(category("olympiavoittaja"), "Kolehmainen")?.name).toBe("Hannes Kolehmainen");
     expect(matchAnswer(category("taiteilija"), "Aalto")?.name).toBe("Alvar Aalto");
-    expect(matchAnswer(category("urheilija"), "Koivu")?.name).toBe("Saku Koivu");
+    expect(matchAnswer(category("olympiavoittaja"), "Rantanen")?.name).toBe("Heli Rantanen");
   });
 
   it("lets a full name beat the shared surname", () => {
-    expect(matchAnswer(category("urheilija"), "Mikko Koivu")?.name).toBe("Mikko Koivu");
-    expect(matchAnswer(category("urheilija"), "Kerttu Niskanen")?.name).toBe("Kerttu Niskanen");
+    expect(matchAnswer(category("olympiavoittaja"), "Mikko Kolehmainen")?.name).toBe("Mikko Kolehmainen");
+    expect(matchAnswer(category("olympiavoittaja"), "Siiri Rantanen")?.name).toBe("Siiri Rantanen");
   });
 
   it("never gives a bare surname a rarer rating than any person who carries it", () => {
-    for (const id of ["urheilija", "taiteilija", "kirjailija"]) {
+    for (const id of ["olympiavoittaja", "taiteilija", "kirjailija"]) {
       const answers = category(id).answers;
       for (const [, name] of answers) {
         const surname = name.split(" ").pop() ?? name;

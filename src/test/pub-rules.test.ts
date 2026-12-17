@@ -89,7 +89,7 @@ describe("questions and answer matching", () => {
   });
 
   it("accepts a surname for people", () => {
-    expect(matchAnswer(category("urheilija"), "selänne")?.name).toBe("Teemu Selänne");
+    expect(matchAnswer(category("olympiavoittaja"), "nykänen")?.name).toBe("Matti Nykänen");
   });
 
   it("scores through the evaluator the game calls", async () => {
