@@ -809,4 +809,19 @@ export const CATEGORIES: Category[] = [
       [60, "Koivistolaiset"], [62, "Sebastian Rejman"],
     ],
   },
+  {
+    id: "tuntematon",
+    theme: "tarinat",
+    prompt: "Tuntemattoman sotilaan henkilö",
+    short: "Tuntematon",
+    answers: [
+      [0, "Rokka", "Antero Rokka"], [1, "Koskela", "Vilho Koskela"],
+      [3, "Hietanen", "Urho Hietanen"], [4, "Lahtinen", "Yrjö Lahtinen"], [5, "Vanhala"],
+      [6, "Rahikainen"], [7, "Lammio"], [9, "Kariluoto", "Jorma Kariluoto"],
+      [12, "Honkajoki", "Aarne Honkajoki"], [14, "Määttä"], [16, "Riitaoja"], [18, "Lehto"],
+      [22, "Lyyti Rokka", "Lyyti"], [26, "Hauhia"], [28, "Salo"], [30, "Sarastie"],
+      [32, "Mäkilä"], [36, "Kaarna"], [40, "Sihvonen"], [44, "Korpela"], [48, "Asumaniemi"],
+      [58, "Susi"], [62, "Tikkakosken mannekiini"],
+    ],
+  },
 ];
