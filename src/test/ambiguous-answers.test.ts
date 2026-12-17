@@ -23,7 +23,7 @@ describe("shared surnames", () => {
   });
 
   it("never gives a bare surname a rarer rating than any person who carries it", () => {
-    for (const id of ["olympiavoittaja", "taiteilija", "kirjailija"]) {
+    for (const id of ["olympiavoittaja", "taiteilija", "finlandia"]) {
       const answers = category(id).answers;
       for (const [, name] of answers) {
         const surname = name.split(" ").pop() ?? name;
