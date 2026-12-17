@@ -4,6 +4,7 @@ import { formatReport, reportAll, reportCategory } from "@/lib/questionReport";
 
 const sample: Category = {
   id: "esim",
+  theme: "esim",
   prompt: "Esimerkki",
   short: "Esim",
   answers: [

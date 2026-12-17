@@ -1,4 +1,4 @@
-// Question categories and the built-in answer dictionary; a game draws seven of them.
+// Themes hold narrow questions with their own answer dictionary; a game draws seven themes and one question from each.
 // Each answer: [rarity 0–80, name, ...accepted aliases].
 //
 // How the rarity numbers are set (there is no player data yet, so these are
@@ -19,6 +19,11 @@ export type Answer = [number, string, ...string[]];
 
 export interface Category {
   id: string;
+  /**
+   * The theme this question belongs to. A game draws seven different themes and one
+   * question from each, so a theme may hold several narrower questions.
+   */
+  theme: string;
   prompt: string;
   short: string;
   /** People: the surname alone is accepted too. */
@@ -29,6 +34,7 @@ export interface Category {
 export const CATEGORIES: Category[] = [
   {
     id: "kunta",
+    theme: "paikat",
     prompt: "Nimeä suomalainen kunta",
     short: "Kunta",
     answers: [
@@ -88,6 +94,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "mokki",
+    theme: "mokki",
     prompt: "Asia, joka löytyy kesämökiltä",
     short: "Kesämökki",
     answers: [
@@ -115,6 +122,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "bandi",
+    theme: "musiikki",
     prompt: "Suomalainen bändi tai artisti",
     short: "Bändi/artisti",
     answers: [
@@ -151,6 +159,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "ruoka",
+    theme: "ruoka",
     prompt: "Suomalainen ruoka tai herkku",
     short: "Ruoka",
     answers: [
@@ -185,6 +194,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "elain",
+    theme: "luonto",
     prompt: "Suomen luonnossa elävä eläin",
     short: "Eläin",
     answers: [
@@ -222,6 +232,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "presidentti",
+    theme: "historia",
     prompt: "Suomen tasavallan presidentti",
     short: "Presidentti",
     surnames: true,
@@ -238,6 +249,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "urheilija",
+    theme: "urheilu",
     prompt: "Suomalainen urheilija",
     short: "Urheilija",
     surnames: true,
@@ -288,6 +300,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "jarvi",
+    theme: "paikat",
     prompt: "Suomalainen järvi",
     short: "Järvi",
     answers: [
@@ -311,6 +324,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "elokuva",
+    theme: "viihde",
     prompt: "Suomalainen elokuva tai tv-sarja",
     short: "Elokuva/sarja",
     answers: [
@@ -336,6 +350,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "yritys",
+    theme: "yritys",
     prompt: "Suomalainen yritys tai brändi",
     short: "Yritys/brändi",
     answers: [
@@ -360,6 +375,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "juoma",
+    theme: "baari",
     prompt: "Suomalainen juoma tai juomamerkki",
     short: "Juoma",
     answers: [
@@ -377,6 +393,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "joki",
+    theme: "paikat",
     prompt: "Suomalainen joki",
     short: "Joki",
     answers: [
@@ -394,6 +411,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "kansallispuisto",
+    theme: "paikat",
     prompt: "Suomalainen kansallispuisto",
     short: "Kansallispuisto",
     answers: [
@@ -415,6 +433,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "maakunta",
+    theme: "paikat",
     prompt: "Suomen maakunta",
     short: "Maakunta",
     answers: [
@@ -427,6 +446,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "paaministeri",
+    theme: "historia",
     prompt: "Suomen pääministeri",
     short: "Pääministeri",
     surnames: true,
@@ -447,6 +467,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "kirjailija",
+    theme: "taide",
     prompt: "Suomalainen kirjailija tai runoilija",
     short: "Kirjailija",
     surnames: true,
@@ -472,6 +493,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "taiteilija",
+    theme: "taide",
     prompt: "Suomalainen säveltäjä, taiteilija tai arkkitehti",
     short: "Taide ja musiikki",
     surnames: true,
@@ -494,6 +516,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "marja",
+    theme: "luonto",
     prompt: "Marja, sieni tai puu suomalaisesta metsästä",
     short: "Metsä",
     answers: [
@@ -513,6 +536,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "nahtavyys",
+    theme: "paikat",
     prompt: "Suomalainen nähtävyys tai huvipuisto",
     short: "Nähtävyys",
     answers: [
@@ -537,6 +561,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "tunturi",
+    theme: "paikat",
     prompt: "Suomalainen tunturi tai hiihtokeskus",
     short: "Tunturi",
     answers: [
@@ -551,6 +576,7 @@ export const CATEGORIES: Category[] = [
     ],
   },  {
     id: "saari",
+    theme: "paikat",
     prompt: "Suomalainen saari",
     short: "Saari",
     answers: [
@@ -567,6 +593,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "makeinen",
+    theme: "ruoka",
     prompt: "Makeinen tai suklaa Suomen kaupoista",
     short: "Makeinen",
     answers: [
@@ -579,6 +606,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "seura",
+    theme: "urheilu",
     prompt: "Suomalainen urheiluseura tai joukkue",
     short: "Seura",
     answers: [
@@ -596,6 +624,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "sarja",
+    theme: "viihde",
     prompt: "Suomalainen tv-sarja tai tv-ohjelma",
     short: "Sarja",
     answers: [
@@ -603,6 +632,99 @@ export const CATEGORIES: Category[] = [
       [7, "Vain elämää"], [8, "Syke"], [9, "Pikku Kakkonen"], [9, "Sorjonen", "bordertown"],
       [10, "Pasila"], [12, "Tankki täyteen"], [13, "Hovimäki"], [14, "Karppi", "deadwind"],
       [15, "Rintamäkeläiset"], [16, "Uusi päivä"], [24, "Aikalisä"], [30, "Hotelli Sointu"],
+    ],
+  },
+  {
+    id: "muumi",
+    theme: "tarinat",
+    prompt: "Nimeä Muumi-hahmo",
+    short: "Muumi",
+    answers: [
+      [0, "Muumipeikko", "Muumi"], [2, "Pikku Myy", "Myy"], [2, "Niiskuneiti"],
+      [3, "Muumipappa"], [3, "Muumimamma"], [4, "Nuuskamuikkunen", "Nuuskamuikku"],
+      [8, "Hemuli"], [8, "Mörkö"], [10, "Haisuli"], [10, "Hattivatti", "Hattivatit"],
+      [16, "Tuutikki"], [18, "Sniff"], [22, "Fillyjonkka", "Rouva Fillyjonkka"],
+      [26, "Mymmeli"], [30, "Piisamirotta"], [32, "Ninni"], [38, "Tiuhti ja Viuhti"],
+      [46, "Misabel"],
+    ],
+  },
+  {
+    id: "kalevala",
+    theme: "tarinat",
+    prompt: "Kalevalan hahmo",
+    short: "Kalevala",
+    answers: [
+      [0, "Väinämöinen"], [3, "Ilmarinen"], [4, "Lemminkäinen"], [7, "Louhi"],
+      [8, "Kullervo"], [9, "Aino"], [12, "Joukahainen"], [15, "Tapio"],
+      [19, "Marjatta"], [22, "Ukko"], [24, "Kyllikki"], [27, "Mielikki"],
+      [30, "Hiisi"], [33, "Tuonetar"], [38, "Untamo"], [42, "Pellervoinen"],
+      [48, "Osmotar"], [52, "Kalervo"],
+    ],
+  },
+  {
+    id: "jouluruoka",
+    theme: "ruoka",
+    prompt: "Jouluruoka tai joulun herkku",
+    short: "Jouluruoka",
+    answers: [
+      [0, "Joulukinkku", "kinkku"], [3, "Rosolli"], [3, "Piparkakku", "piparit"],
+      [4, "Joulutorttu"], [5, "Lanttulaatikko"], [6, "Porkkanalaatikko"], [6, "Silli", "sillit"],
+      [6, "Glögi"], [7, "Perunalaatikko", "imelletty perunalaatikko"], [8, "Graavilohi"],
+      [9, "Maksalaatikko"], [10, "Riisipuuro", "joulupuuro"], [13, "Lipeäkala"],
+      [15, "Marsipaani"], [19, "Luumukiisseli", "luumusoppa"], [20, "Suolakurkku"],
+      [23, "Sillilaatikko"], [26, "Saaristolaisleipä"],
+    ],
+  },
+  {
+    id: "outoruoka",
+    theme: "ruoka",
+    prompt: "Suomalainen ruoka, jota ulkomaalaiset ihmettelevät",
+    short: "Outo ruoka",
+    answers: [
+      [0, "Salmiakki", "salmiakki"], [1, "Mämmi"], [3, "Lipeäkala"], [3, "Mustamakkara"],
+      [5, "Verimakkara"], [6, "Leipäjuusto"], [7, "Viili"], [8, "Kalakukko"],
+      [10, "Maksalaatikko"], [12, "Silakka"], [16, "Rössypottu"], [18, "Kaalikääryleet"],
+      [25, "Mojakka"], [30, "Verilettu"],
+    ],
+  },
+  {
+    id: "sauna",
+    theme: "mokki",
+    prompt: "Asia, joka kuuluu saunaan",
+    short: "Sauna",
+    answers: [
+      [0, "Kiuas"], [1, "Löyly"], [3, "Vihta", "vasta"], [4, "Lauteet", "lauteet", "laude"],
+      [5, "Kauha"], [5, "Pyyhe"], [6, "Kalja", "olut"], [7, "Kiulu"], [8, "Makkara"],
+      [9, "Avanto"], [12, "Saunatonttu"], [13, "Kiuaskivet", "kivet"], [14, "Lämpömittari"],
+      [16, "Pefletti"], [18, "Savusauna"], [22, "Saunahattu"], [24, "Palju"],
+    ],
+  },
+  {
+    id: "juhannus",
+    theme: "mokki",
+    prompt: "Asia, joka kuuluu suomalaiseen juhannukseen",
+    short: "Juhannus",
+    answers: [
+      [0, "Kokko", "juhannuskokko"], [2, "Sauna"], [3, "Koivu", "koivut", "juhannuskoivu"],
+      [3, "Makkara"], [4, "Mökki"], [4, "Olut", "kalja"], [5, "Sääsket", "hyttyset"],
+      [7, "Uudet perunat"], [8, "Seitsemän kukkaa", "juhannustaika"], [9, "Silli"],
+      [10, "Yötön yö", "kesäyö"], [11, "Mölkky"], [14, "Tanssilava"], [15, "Suomen lippu", "lippu"],
+      [25, "Kyykkä"],
+    ],
+  },
+  {
+    id: "historia",
+    theme: "historia",
+    prompt: "Suomalainen historian henkilö (ei presidentti)",
+    short: "Historia",
+    surnames: true,
+    answers: [
+      [0, "Gustaf Mannerheim", "Carl Gustaf Mannerheim", "Marski"], [2, "Jean Sibelius"],
+      [4, "Aleksis Kivi"], [6, "Minna Canth"], [7, "Elias Lönnrot"], [8, "Johan Ludvig Runeberg"],
+      [9, "Mikael Agricola"], [12, "Johan Vilhelm Snellman"], [13, "Akseli Gallen-Kallela"],
+      [16, "Zacharias Topelius"], [18, "Eino Leino"], [24, "Väinö Tanner"], [27, "Ida Aalberg"],
+      [31, "Adolf Erik Nordenskiöld"], [36, "Anders Chydenius"], [40, "Hella Wuolijoki"],
+      [44, "Lauri Törni", "Larry Thorne"],
     ],
   },
 ];
