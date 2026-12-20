@@ -7,7 +7,8 @@ import { BartenderFigure, HEAD_Y } from "./Bartender";
 import { CounterDecor, DOOR_Z, Dust, Entrance, Furniture, HangingGlasses, NeonSign } from "./Decor";
 import { DrinkModel } from "./Drinks";
 import { Counter, Lamp, Shelves } from "./Room";
-import { COUNTER_TOP, Flat, makeWoodTexture } from "./parts";
+import { COUNTER_TOP, Flat } from "./parts";
+import { fit, pubSurfaces } from "./textures";
 import { auroraPalette } from "./auroraPalette";
 import { SNOW_FLAKES, Winter } from "./Winter";
 import {
@@ -85,9 +86,14 @@ function World(props: PubSceneProps) {
   const { stage, look, serveId, drink, drinkOnCounter, strong, good, rarity, sway, reducedMotion } =
     props;
   const { onReady, onSeated, onThud, onSleigh } = props;
-  const wallMap = useMemo(() => makeWoodTexture("#5a3a27", "rgba(20,10,5,0.55)", 8, [4, 2]), []);
-  const topMap = useMemo(() => makeWoodTexture("#9a7048", "rgba(40,20,8,0.4)", 4, [3, 1]), []);
-  const floorMap = useMemo(() => makeWoodTexture("#4a3122", "rgba(10,5,2,0.6)", 8, [5, 7]), []);
+  const maps = useMemo(() => {
+    const s = pubSurfaces();
+    return {
+      floor: fit(s.floor, 12, 13.5, true),
+      sideWall: fit(s.panelWall, 9.2, 4.4),
+      ceiling: fit(s.ceiling, 10, 9.2),
+    };
+  }, []);
   const dust = useMemo(() => {
     const positions = new Float32Array(DUST * 3);
     for (let i = 0; i < DUST; i++) {
@@ -455,7 +461,7 @@ function World(props: PubSceneProps) {
         decay={1.4}
         position={[0, 2.6, 1.2]}
       />
-      <Entrance doorRef={door} wallMap={wallMap} />
+      <Entrance doorRef={door} />
       <Dust pointsRef={dustPoints} positions={dust} />
       <Winter snowRef={snowPoints} flakes={flakes} auroraRef={aurora} santaRef={santa} />
 
@@ -463,16 +469,16 @@ function World(props: PubSceneProps) {
       {[-5, 5].map((x) => (
         <mesh key={x} position={[x, 2, 2.5]}>
           <boxGeometry args={[0.1, 4.4, 9.2]} />
-          <Flat color="#4a3021" />
+          <Flat color="#e8dccf" {...maps.sideWall} />
         </mesh>
       ))}
       <mesh position={[0, 3.6, 2.5]}>
         <boxGeometry args={[10, 0.1, 9.2]} />
-        <Flat color="#24160f" />
+        <Flat color="#d8c8b8" {...maps.ceiling} />
       </mesh>
       <mesh position={[0, -0.05, 4.5]}>
         <boxGeometry args={[12, 0.1, 13.5]} />
-        <Flat color="#6a4a36" map={floorMap} />
+        <Flat color="#6a4a36" {...maps.floor} />
       </mesh>
 
       <BartenderFigure look={look} root={bartender} head={head} arm={arm} />

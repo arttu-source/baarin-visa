@@ -2,6 +2,7 @@ import { Instance, Instances } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
 import { COUNTER_TOP, Flat } from "./parts";
+import { fit, pubSurfaces } from "./textures";
 
 const BOTTLE_COLORS = [
   "#3f8f4f",
@@ -21,7 +22,17 @@ const BOTTLE_COLORS = [
 // Window opening in the back wall, behind the bartender (shared with Winter.tsx).
 export const WINDOW = { halfW: 1.5, bottom: 1.15, top: 2.6 };
 
-export function Shelves({ wallMap }: { wallMap: THREE.Texture }) {
+export function Shelves() {
+  const maps = useMemo(() => {
+    const s = pubSurfaces();
+    return {
+      side: fit(s.wall, 5 - WINDOW.halfW, 4.4),
+      below: fit(s.wall, WINDOW.halfW * 2, WINDOW.bottom + 0.2),
+      above: fit(s.wall, WINDOW.halfW * 2, 4.2 - WINDOW.top),
+      shelf: fit(s.oak, 2.45 - WINDOW.halfW, 0.34),
+      beam: fit(s.oak, 5.1, 0.4),
+    };
+  }, []);
   const bottles = useMemo(() => {
     const list: { x: number; y: number; h: number; r: number; color: string }[] = [];
     const levels = [1.3, 1.78, 2.26];
@@ -49,16 +60,16 @@ export function Shelves({ wallMap }: { wallMap: THREE.Texture }) {
       {[-1, 1].map((d) => (
         <mesh key={d} position={[d * ((5 + WINDOW.halfW) / 2), 2, -0.28]}>
           <boxGeometry args={[5 - WINDOW.halfW, 4.4, 0.1]} />
-          <Flat color="#6b4630" map={wallMap} />
+          <Flat color="#6b4630" {...maps.side} />
         </mesh>
       ))}
       <mesh position={[0, WINDOW.bottom / 2 - 0.1, -0.28]}>
         <boxGeometry args={[WINDOW.halfW * 2, WINDOW.bottom + 0.2, 0.1]} />
-        <Flat color="#6b4630" map={wallMap} />
+        <Flat color="#6b4630" {...maps.below} />
       </mesh>
       <mesh position={[0, (WINDOW.top + 4.2) / 2, -0.28]}>
         <boxGeometry args={[WINDOW.halfW * 2, 4.2 - WINDOW.top, 0.1]} />
-        <Flat color="#6b4630" map={wallMap} />
+        <Flat color="#6b4630" {...maps.above} />
       </mesh>
       {/* shelf unit, split around the window */}
       {[-1, 1].map((d) => (
@@ -70,7 +81,7 @@ export function Shelves({ wallMap }: { wallMap: THREE.Texture }) {
           {[1.27, 1.75, 2.23].map((y) => (
             <mesh key={y} position={[d * ((2.45 + WINDOW.halfW) / 2), y, 0]}>
               <boxGeometry args={[2.45 - WINDOW.halfW, 0.05, 0.34]} />
-              <Flat color="#8a5a34" />
+              <Flat color="#ffffff" {...maps.shelf} />
             </mesh>
           ))}
         </group>
@@ -83,7 +94,7 @@ export function Shelves({ wallMap }: { wallMap: THREE.Texture }) {
       ))}
       <mesh position={[0, 2.68, 0]}>
         <boxGeometry args={[5.1, 0.1, 0.4]} />
-        <Flat color="#70462a" />
+        <Flat color="#d0b8a0" {...maps.beam} />
       </mesh>
       <Instances limit={64}>
         <cylinderGeometry args={[1, 1, 1, 6]} />
@@ -171,16 +182,20 @@ export function Lamp({ x }: { x: number }) {
   );
 }
 
-export function Counter({ topMap }: { topMap: THREE.Texture }) {
+export function Counter() {
+  const maps = useMemo(() => {
+    const s = pubSurfaces();
+    return { top: fit(s.counterTop, 8, 1.6), front: fit(s.barFront, 8, 1) };
+  }, []);
   return (
     <group>
       <mesh position={[0, COUNTER_TOP - 0.04, 1.05]}>
         <boxGeometry args={[8, 0.08, 1.6]} />
-        <Flat color="#8f643f" map={topMap} roughness={0.6} />
+        <Flat color="#8f643f" {...maps.top} roughness={0.5} />
       </mesh>
       <mesh position={[0, 0.5, 1.0]}>
         <boxGeometry args={[8, 1, 1.3]} />
-        <Flat color="#4a2d1b" />
+        <Flat color="#e6d6c6" {...maps.front} />
       </mesh>
       {/* beer tap */}
       <group position={[-1.25, COUNTER_TOP, 0.6]}>

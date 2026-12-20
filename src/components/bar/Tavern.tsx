@@ -165,6 +165,10 @@ const BALLS: [number, number, string][] = [
 ];
 
 export function PoolTable() {
+  const maps = useMemo(() => {
+    const s = pubSurfaces();
+    return { felt: fit(s.felt, 0.72, 1.64), rail: fit(s.oak, 0.92, 1.84, true) };
+  }, []);
   return (
     <group position={[-3.4, 0, 6]}>
       {[-0.35, 0.35].flatMap((x) =>
@@ -177,11 +181,11 @@ export function PoolTable() {
       )}
       <mesh position={[0, 0.76, 0]}>
         <boxGeometry args={[0.92, 0.12, 1.84]} />
-        <Flat color="#4a2a17" />
+        <Flat color="#8a6a52" {...maps.rail} />
       </mesh>
       <mesh position={[0, 0.83, 0]}>
         <boxGeometry args={[0.72, 0.03, 1.64]} />
-        <Flat color="#1f6a45" />
+        <Flat color="#ffffff" {...maps.felt} />
       </mesh>
       {BALLS.map(([x, z, color]) => (
         <mesh key={color} position={[x, 0.875, z]}>

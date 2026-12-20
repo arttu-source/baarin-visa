@@ -166,19 +166,27 @@ export function Dust(props: { pointsRef: RefObject<THREE.Points | null>; positio
 }
 
 /** The street-side wall with the pub door; the door group turns on its hinge. */
-export function Entrance(props: { doorRef: RefObject<THREE.Group | null>; wallMap: THREE.Texture }) {
+export function Entrance(props: { doorRef: RefObject<THREE.Group | null> }) {
   const side = (ROOM_W - DOOR_W) / 2;
+  const maps = useMemo(() => {
+    const s = pubSurfaces();
+    return {
+      side: fit(s.wall, side, WALL_TOP),
+      lintel: fit(s.wall, DOOR_W, WALL_TOP - DOOR_H),
+      door: fit(s.oak, DOOR_W, DOOR_H, true),
+    };
+  }, [side]);
   return (
     <group position={[0, 0, DOOR_Z]}>
       {[-1, 1].map((d) => (
         <mesh key={d} position={[d * (DOOR_W / 2 + side / 2), WALL_TOP / 2, 0]}>
           <boxGeometry args={[side, WALL_TOP, 0.16]} />
-          <Flat color="#5a4032" map={props.wallMap} />
+          <Flat color="#5a4032" {...maps.side} />
         </mesh>
       ))}
       <mesh position={[0, (DOOR_H + WALL_TOP) / 2, 0]}>
         <boxGeometry args={[DOOR_W, WALL_TOP - DOOR_H, 0.16]} />
-        <Flat color="#5a4032" map={props.wallMap} />
+        <Flat color="#5a4032" {...maps.lintel} />
       </mesh>
       {[-1, 1].map((d) => (
         <mesh key={d} position={[d * (DOOR_W / 2 + 0.05), DOOR_H / 2, 0]}>
@@ -194,7 +202,7 @@ export function Entrance(props: { doorRef: RefObject<THREE.Group | null>; wallMa
       <group ref={props.doorRef} position={[-DOOR_W / 2, 0, 0]}>
         <mesh position={[DOOR_W / 2, DOOR_H / 2, 0]}>
           <boxGeometry args={[DOOR_W - 0.02, DOOR_H - 0.02, 0.07]} />
-          <Flat color="#8a5530" />
+          <Flat color="#ffffff" {...maps.door} />
         </mesh>
         <mesh position={[DOOR_W / 2, 0.58, 0.035]}>
           <boxGeometry args={[0.76, 0.84, 0.02]} />
@@ -246,6 +254,7 @@ export function Entrance(props: { doorRef: RefObject<THREE.Group | null>; wallMa
 
 /** Stools at the counter and two small tables on the way in. */
 export function Furniture() {
+  const tableTop = useMemo(() => fit(pubSurfaces().oak, 1, 1), []);
   return (
     <group>
       {[-2.2, -1.1, 1.1, 2.2].map((x) => (
@@ -268,7 +277,7 @@ export function Furniture() {
         <group key={x} position={[x, 0, 4.6]}>
           <mesh position={[0, 0.74, 0]}>
             <cylinderGeometry args={[0.5, 0.5, 0.05, 8]} />
-            <Flat color="#7a5232" />
+            <Flat color="#e2ccb6" {...tableTop} />
           </mesh>
           <mesh position={[0, 0.36, 0]}>
             <cylinderGeometry args={[0.05, 0.05, 0.72, 5]} />
