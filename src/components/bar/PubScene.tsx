@@ -430,9 +430,9 @@ function World(props: PubSceneProps) {
       />
       <pointLight color="#ffc088" intensity={6} distance={8} decay={1.5} position={[0, 3.1, 4.8]} />
 
-      <Shelves wallMap={wallMap} />
+      <Shelves />
       <NeonSign lightRef={neon} />
-      <Counter topMap={topMap} />
+      <Counter />
       <CounterDecor />
       <HangingGlasses />
       {[-1.3, 0, 1.3].map((x) => (

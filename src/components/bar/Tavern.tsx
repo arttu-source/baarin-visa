@@ -1,6 +1,7 @@
 import { useMemo, type RefObject } from "react";
 import * as THREE from "three";
 import { Flat } from "./parts";
+import { fit, pubSurfaces } from "./textures";
 
 type GroupRef = RefObject<THREE.Group | null>;
 type NodeRef = (node: THREE.Group | null) => void;

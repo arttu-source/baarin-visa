@@ -1,7 +1,8 @@
 import { Instance, Instances } from "@react-three/drei";
-import type { RefObject } from "react";
+import { useMemo, type RefObject } from "react";
 import type * as THREE from "three";
 import { COUNTER_TOP, Flat } from "./parts";
+import { fit, pubSurfaces } from "./textures";
 
 export const DOOR_Z = 7;
 const DOOR_W = 1.1;
